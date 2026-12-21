@@ -23,3 +23,5 @@ export const findExpenseForUpdate = (id: string) => Expense.findById(id);
 export const updateExpense = (expense: Expense, changes: Changes) => saveChanges(expense, changes);
 
 export const deleteExpense = (id: string) => Expense.findByIdAndDelete(id);
+
+export const unlinkProject = (projectId: string) => Expense.updateMany({ project: projectId }, { $unset: { project: 1 } });

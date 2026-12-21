@@ -17,3 +17,5 @@ export const findInvoiceForUpdate = (id: string) => Invoice.findById(id);
 export const updateInvoice = (invoice: Invoice, changes: Changes) => saveChanges(invoice, changes);
 
 export const deleteInvoice = (id: string) => Invoice.findByIdAndDelete(id);
+
+export const unlinkProject = (projectId: string) => Invoice.updateMany({ project: projectId }, { $unset: { project: 1 } });
