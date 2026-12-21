@@ -19,7 +19,7 @@ export const requiredString = (value: unknown, message: string) => {
 };
 
 export const optionalString = (value: unknown, field: string) => {
-    if (isBlank(value)) return undefined;
+    if (value === undefined || value === null) return undefined;
     if (typeof value !== 'string') throw apiError(BAD_REQUEST, `${field} must be text`);
     return value;
 };

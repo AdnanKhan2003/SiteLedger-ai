@@ -21,3 +21,9 @@ export const createProject = (data: Changes) => Project.create(data);
 export const updateProject = (project: Project, changes: Changes) => saveChanges(project, changes);
 
 export const deleteProject = (id: string) => Project.findByIdAndDelete(id);
+
+export const listCoworkerIds = async (workerId: string) =>
+    (await Project.find({ workers: workerId }, 'workers')).flatMap((project) => project.workers);
+
+export const removeWorkerFromProjects = (workerId: string) =>
+    Project.updateMany({ workers: workerId }, { $pull: { workers: workerId } });
