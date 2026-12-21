@@ -6,6 +6,7 @@ import Sidebar from './Sidebar';
 import { Menu } from 'lucide-react';
 
 const publicPaths = ['/login', '/register'];
+const openPaths = ['/worker-register'];
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth();
@@ -15,7 +16,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         if (!isLoading) {
-            if (!user && !publicPaths.includes(pathname)) {
+            if (!user && !publicPaths.includes(pathname) && !openPaths.includes(pathname)) {
                 router.push('/login');
             } else if (user && publicPaths.includes(pathname)) {
                 router.push('/');
@@ -34,7 +35,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     }
 
 
-    if (publicPaths.includes(pathname)) {
+    if (publicPaths.includes(pathname) || (!user && openPaths.includes(pathname))) {
         return <>{children}</>;
     }
 

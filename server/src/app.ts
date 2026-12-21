@@ -14,6 +14,7 @@ import userRoutes from './routes/userRoutes';
 import invoiceRoutes from './routes/invoiceRoutes';
 import aiRoutes from './routes/aiRoutes';
 import healthRoutes from './routes/healthRoutes';
+import workerAuthRoutes from './routes/workerAuthRoutes';
 import errorHandler from './middleware/errorHandler';
 import notFound from './middleware/notFound';
 
@@ -58,6 +59,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/worker-auth', workerAuthRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/users', userRoutes);
 
