@@ -1,43 +1,29 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import redis, { isRedisConnected } from '../lib/redis';
-import { apiResponse } from '../lib/respond';
+import { apiResponse, body } from '../lib/respond';
 import logger from '../lib/logger';
 
-export const getHealth = async (req: Request, res: Response) => {
-    const healthData: any = {
-        status: 'UP',
-        uptime: process.uptime(),
-        timestamp: new Date().toISOString(),
-        checks: {
-            database: 'DOWN',
-            redis: 'DOWN'
-        }
-    };
-
-    if (mongoose.connection.readyState === 1) {
-        healthData.checks.database = 'UP';
-    }
-
+const redisStatus = async () => {
+    if (!redis) return 'DISABLED';
+    if (!isRedisConnected) return 'DOWN';
     try {
-        if (redis && isRedisConnected) {
-            const redisStatus = await redis.ping();
-            if (redisStatus === 'PONG') {
-                healthData.checks.redis = 'UP';
-            }
-        } else {
-            healthData.checks.redis = 'DOWN (Disconnected)';
-        }
-    } catch (err) {
-        healthData.checks.redis = 'DOWN (Error)';
+        return (await redis.ping()) === 'PONG' ? 'UP' : 'DOWN';
+    } catch {
+        return 'DOWN';
     }
+};
 
-    if (healthData.checks.database === 'DOWN' || healthData.checks.redis === 'DOWN') {
-        healthData.status = 'DEGRADED';
-        logger.warn('System health is DEGRADED', healthData.checks);
-    } else {
-        logger.debug('Health check passed', healthData.checks);
-    }
+export const getHealth = async (req: Request, res: Response) => {
+    const checks = {
+        database: mongoose.connection.readyState === 1 ? 'UP' : 'DOWN',
+        redis: await redisStatus(),
+    };
+    const status = checks.database === 'DOWN' ? 'DOWN' : checks.redis === 'DOWN' ? 'DEGRADED' : 'UP';
 
-    apiResponse(res, healthData, 'Health check successful');
+    if (status !== 'UP') logger.warn(`System health is ${status}`, checks);
+
+    const data = { status, uptime: process.uptime(), timestamp: new Date().toISOString(), checks };
+    if (status === 'DOWN') return res.status(503).json(body(false, 'Database is unavailable', data, null));
+    apiResponse(res, data, 'Health check completed');
 };

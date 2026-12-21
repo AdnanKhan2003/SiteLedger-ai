@@ -47,5 +47,23 @@ export const clearAnalyticsCache = async () => {
   }
 };
 
+export const cached = async <T>(key: string, ttlSeconds: number, compute: () => Promise<T>): Promise<T> => {
+  const client = redis && isRedisConnected ? redis : null;
+  try {
+    const hit = client ? await client.get(key) : null;
+    if (hit) return JSON.parse(hit) as T;
+  } catch (err) {
+    logger.error('Redis read failed', { key, error: String(err) });
+  }
+
+  const value = await compute();
+  if (client) {
+    await client.setex(key, ttlSeconds, JSON.stringify(value)).catch((err) =>
+      logger.error('Redis write failed', { key, error: String(err) })
+    );
+  }
+  return value;
+};
+
 export { isRedisConnected };
 export default redis;

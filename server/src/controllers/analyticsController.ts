@@ -1,148 +1,86 @@
 import { Request, Response } from "express";
-import mongoose from "mongoose";
+import { Model } from "mongoose";
 import Project from "../models/Project";
 import User from "../models/User";
 import Expense from "../models/Expense";
-import Attendance from "../models/Attendance";
+import Invoice, { REVENUE_STATUSES } from "../models/Invoice";
 import { apiResponse } from "../lib/respond";
-import redis, { isRedisConnected } from "../lib/redis";
-import logger from "../lib/logger";
+import { cached } from "../lib/redis";
+import { startOfMonth } from "../lib/dates";
 
-export const getDashboardStats = async (req: Request, res: Response) => {
-  const cacheKey = "dashboard:stats";
-  const cachedData = (redis && isRedisConnected) ? await redis.get(cacheKey) : null;
-  if (cachedData) {
-    logger.debug('Dashboard stats served from cache');
-    return apiResponse(res, JSON.parse(cachedData), "Dashboard stats fetched from cache");
-  }
+const CACHE_TTL_SECONDS = 600;
 
-  const totalProjects = await Project.countDocuments();
-  const activeWorkers = await User.countDocuments({
-    role: "worker",
-    status: "active",
-  });
-
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const monthlyExpenses = await Expense.aggregate([
-    { $match: { invoiceDate: { $gte: startOfMonth } } },
-    { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+const sumBy = (model: Model<any>, match: Record<string, unknown>, groupBy: string | null) =>
+  model.aggregate<{ _id: unknown; total: number }>([
+    { $match: match },
+    { $group: { _id: groupBy, total: { $sum: "$totalAmount" } } },
   ]);
 
-  const monthlyRevenue = await mongoose
-    .model("Invoice")
-    .aggregate([
-      { $match: { date: { $gte: startOfMonth } } },
-      { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+export const getDashboardStats = async (req: Request, res: Response) => {
+  const stats = await cached("dashboard:stats", CACHE_TTL_SECONDS, async () => {
+    const monthStart = startOfMonth();
+    const [totalProjects, activeWorkers, expenses, revenue, recentProjects] = await Promise.all([
+      Project.countDocuments(),
+      User.countDocuments({ role: "worker", status: "active" }),
+      sumBy(Expense, { invoiceDate: { $gte: monthStart } }, null),
+      sumBy(Invoice, { date: { $gte: monthStart }, status: { $in: REVENUE_STATUSES } }, null),
+      Project.find().sort({ createdAt: -1 }).limit(3),
     ]);
 
-  const recentProjects = await Project.find()
-    .sort({ createdAt: -1 })
-    .limit(3);
+    return {
+      totalProjects,
+      activeWorkers,
+      monthlyRevenue: revenue[0]?.total || 0,
+      monthlyExpenses: expenses[0]?.total || 0,
+      recentProjects,
+    };
+  });
 
-  const result = {
-    totalProjects,
-    activeWorkers,
-    monthlyRevenue: monthlyRevenue[0]?.total || 0,
-    monthlyExpenses: monthlyExpenses[0]?.total || 0,
-    recentProjects,
-  };
-
-  if (redis && isRedisConnected) {
-      await redis.setex(cacheKey, 600, JSON.stringify(result));
-      logger.debug('Dashboard stats cached', { ttl: 600 });
-  }
-
-  apiResponse(res, result, "Dashboard stats fetched successfully");
+  apiResponse(res, stats, "Dashboard stats fetched successfully");
 };
 
 export const getCostBreakdown = async (req: Request, res: Response) => {
-  const { period } = req.query;
-  const isMonthly = period === 'month';
-  const cacheKey = isMonthly ? "analytics:costs:month" : "analytics:costs:alltime";
-  
-  const cachedData = (redis && isRedisConnected) ? await redis.get(cacheKey) : null;
-  if (cachedData) {
-    logger.debug(`Cost breakdown (${isMonthly ? 'monthly' : 'all-time'}) served from cache`);
-    return apiResponse(res, JSON.parse(cachedData), `Cost breakdown (${isMonthly ? 'monthly' : 'all-time'}) fetched from cache`);
-  }
+  const isMonthly = req.query.period === "month";
+  const key = isMonthly ? "analytics:costs:month" : "analytics:costs:alltime";
 
-  const query: any = {};
-  if (isMonthly) {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-    query.invoiceDate = { $gte: startOfMonth };
-  }
+  const breakdown = await cached(key, CACHE_TTL_SECONDS, () =>
+    sumBy(Expense, isMonthly ? { invoiceDate: { $gte: startOfMonth() } } : {}, "$category")
+  );
 
-  const breakdown = await Expense.aggregate([
-    { $match: query },
-    { $group: { _id: "$category", total: { $sum: "$totalAmount" } } },
-  ]);
-
-  if (redis && isRedisConnected) {
-      await redis.setex(cacheKey, 600, JSON.stringify(breakdown));
-      logger.debug(`Cost breakdown (${isMonthly ? 'monthly' : 'all-time'}) computed and cached`);
-  }
-
-  logger.debug('Cost breakdown fetched fresh from DB', { period: isMonthly ? 'month' : 'all-time' });
   apiResponse(res, breakdown, "Cost breakdown fetched successfully");
 };
 
 export const getProjectProfitability = async (req: Request, res: Response) => {
-  const cacheKey = "analytics:profitability";
-  const cachedData = (redis && isRedisConnected) ? await redis.get(cacheKey) : null;
-  if (cachedData) {
-    logger.debug('Project profitability served from cache');
-    return apiResponse(res, JSON.parse(cachedData), "Project profitability report fetched from cache");
-  }
-
-  const projects = await Project.find({}, "name _id status");
-
-  const revenueMap: Record<string, number> = {};
-  const invoices = await mongoose
-    .model("Invoice")
-    .aggregate([
-      { $match: { project: { $exists: true, $ne: null } } },
-      { $group: { _id: "$project", total: { $sum: "$totalAmount" } } },
+  const report = await cached("analytics:profitability", CACHE_TTL_SECONDS, async () => {
+    const withProject = { project: { $exists: true, $ne: null } };
+    const [projects, revenue, costs] = await Promise.all([
+      Project.find({}, "name _id status"),
+      sumBy(Invoice, { ...withProject, status: { $in: REVENUE_STATUSES } }, "$project"),
+      sumBy(Expense, withProject, "$project"),
     ]);
-  invoices.forEach((inv: any) => {
-    if (inv._id) revenueMap[inv._id.toString()] = inv.total;
+
+    const toMap = (rows: { _id: unknown; total: number }[]) =>
+      new Map(rows.map((row) => [String(row._id), row.total]));
+    const revenueMap = toMap(revenue);
+    const costMap = toMap(costs);
+
+    return projects
+      .map((p) => {
+        const id = p._id.toString();
+        const projectRevenue = revenueMap.get(id) || 0;
+        const cost = costMap.get(id) || 0;
+        return {
+          id,
+          name: p.name,
+          status: p.status,
+          revenue: projectRevenue,
+          cost,
+          profit: projectRevenue - cost,
+          margin: projectRevenue > 0 ? ((projectRevenue - cost) / projectRevenue) * 100 : 0,
+        };
+      })
+      .sort((a, b) => b.revenue - a.revenue);
   });
 
-  const costMap: Record<string, number> = {};
-  const expenses = await Expense.aggregate([
-    { $match: { project: { $exists: true, $ne: null } } },
-    { $group: { _id: "$project", total: { $sum: "$totalAmount" } } },
-  ]);
-  expenses.forEach((exp: any) => {
-    if (exp._id) costMap[exp._id.toString()] = exp.total;
-  });
-
-  const report = projects
-    .map((p) => {
-      const pid = p._id.toString();
-      const revenue = revenueMap[pid] || 0;
-      const cost = costMap[pid] || 0;
-      return {
-        id: pid,
-        name: p.name,
-        status: p.status,
-        revenue,
-        cost,
-        profit: revenue - cost,
-        margin: revenue > 0 ? ((revenue - cost) / revenue) * 100 : 0,
-      };
-    })
-    .sort((a, b) => b.revenue - a.revenue);
-
-  if (redis && isRedisConnected) {
-      await redis.setex(cacheKey, 600, JSON.stringify(report));
-      logger.debug('Project profitability computed and cached');
-  }
-
-  logger.debug('Project profitability fetched fresh from DB', { projectCount: report.length });
   apiResponse(res, report, "Project profitability report fetched successfully");
 };
