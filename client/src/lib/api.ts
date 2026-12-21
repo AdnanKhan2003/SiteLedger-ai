@@ -9,7 +9,6 @@ api.interceptors.request.use((config) => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
-    console.log(`[CLIENT-API] Requesting: ${config.baseURL || ''}${config.url}`);
     return config;
 });
 
@@ -24,6 +23,14 @@ api.interceptors.response.use(
             };
         }
         return response;
+    },
+    (error) => {
+        if (error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
     }
 );
 

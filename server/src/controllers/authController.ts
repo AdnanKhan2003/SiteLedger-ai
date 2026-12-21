@@ -1,11 +1,33 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import User from '../models/User';
+import User, { IUser } from '../models/User';
 import { apiError, apiResponse } from '../lib/respond';
 import { clearAnalyticsCache } from '../lib/redis';
 import logger from '../lib/logger';
 import { JWT_SECRET } from '../constants/env';
+import { DEFAULT_SALT_ROUNDS } from '../constants/constants';
+import { authUser } from '../middleware/auth';
+
+const sendAuth = (res: Response, user: IUser, message: string, statusCode = 200) => {
+    const token = jwt.sign({ id: user._id, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+
+    apiResponse(res, {
+        token,
+        user: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            phone: user.phone,
+            workerRole: user.workerRole,
+            specialty: user.specialty,
+            dailyRate: user.dailyRate,
+            photoUrl: user.photoUrl,
+            status: user.status,
+        },
+    }, message, statusCode);
+};
 
 export const register = async (req: Request, res: Response) => {
     const { name, email, password, phone, specialty, workerRole, dailyRate, photoUrl } = req.body;
@@ -14,46 +36,24 @@ export const register = async (req: Request, res: Response) => {
         throw apiError(400, 'Name, email, and password are required');
     }
 
-    const existing = await User.findOne({ email });
-    if (existing) throw apiError(400, 'Email already exists');
+    if (await User.exists({ email })) throw apiError(409, 'Email already exists');
 
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(password, salt);
-
-    const newUser = new User({
+    const user = await User.create({
         name,
         email,
-        passwordHash,
+        passwordHash: await bcrypt.hash(password, DEFAULT_SALT_ROUNDS),
         role: 'worker',
         phone,
         specialty,
         workerRole,
         dailyRate: dailyRate ? Number(dailyRate) : undefined,
         photoUrl,
-        status: 'active'
+        status: 'active',
     });
-    await newUser.save();
     await clearAnalyticsCache();
 
     logger.info('New worker registered', { email, name });
-
-    const token = jwt.sign({ id: newUser._id, name: newUser.name, role: newUser.role }, JWT_SECRET, { expiresIn: '7d' });
-
-    apiResponse(res, {
-        token,
-        user: {
-            id: newUser._id,
-            name: newUser.name,
-            email: newUser.email,
-            role: newUser.role,
-            phone: newUser.phone,
-            workerRole: newUser.workerRole,
-            specialty: newUser.specialty,
-            dailyRate: newUser.dailyRate,
-            photoUrl: newUser.photoUrl,
-            status: newUser.status
-        }
-    }, 'Registration successful', 201);
+    sendAuth(res, user, 'Registration successful', 201);
 };
 
 export const login = async (req: Request, res: Response) => {
@@ -71,28 +71,9 @@ export const login = async (req: Request, res: Response) => {
     if (user.status === 'inactive') throw apiError(403, 'Account is deactivated');
 
     logger.info('User logged in', { email, role: user.role });
-
-    const token = jwt.sign({ id: user._id, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-
-    apiResponse(res, {
-        token,
-        user: {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            phone: user.phone,
-            workerRole: user.workerRole,
-            specialty: user.specialty,
-            dailyRate: user.dailyRate,
-            photoUrl: user.photoUrl,
-            status: user.status
-        }
-    }, 'Login successful');
+    sendAuth(res, user, 'Login successful');
 };
 
 export const getMe = async (req: Request, res: Response) => {
-    const user = await User.findById((req as any).user.id).select('-passwordHash');
-    logger.debug('User profile fetched', { userId: (req as any).user.id });
-    apiResponse(res, user);
+    apiResponse(res, authUser(req));
 };

@@ -74,7 +74,7 @@ export default function WorkerRegisterPage() {
 
         setLoading(true);
         try {
-            await api.post('/worker-auth/register', formData);
+            await api.post('/auth/register', formData);
 
             
             setSuccessModal({ open: true, workerName: formData.name });
