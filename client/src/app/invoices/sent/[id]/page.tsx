@@ -12,7 +12,7 @@ export default function ViewInvoicePage() {
     const id = params?.id;
     const { showToast } = useToast();
     const [invoice, setInvoice] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchInvoice = async () => {
@@ -25,7 +25,7 @@ export default function ViewInvoicePage() {
                 showToast('Failed to load invoice', 'error');
                 router.push('/invoices');
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
         fetchInvoice();
@@ -35,7 +35,7 @@ export default function ViewInvoicePage() {
         if (invoice) downloadInvoicePdf(invoice);
     };
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center h-[60vh]">
                 <Loader2 className="animate-spin text-primary" size={32} />

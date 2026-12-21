@@ -13,8 +13,8 @@ export default function EditExpensePage() {
     const id = params?.id;
     const { showToast } = useToast();
 
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
 
     const [vendorInfo, setVendorInfo] = useState({ name: '', address: '' });
     const [projects, setProjects] = useState<any[]>([]);
@@ -67,7 +67,7 @@ export default function EditExpensePage() {
                 showToast('Failed to load data', 'error');
                 router.push('/invoices');
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
         loadJava();
@@ -75,7 +75,7 @@ export default function EditExpensePage() {
 
 
     const handleSubmit = async () => {
-        setSaving(true);
+        setIsSaving(true);
         try {
             const payload = {
                 vendor: vendorInfo.name,
@@ -97,7 +97,7 @@ export default function EditExpensePage() {
             const msg = err.response?.data?.message || 'Failed to update expense';
             showToast(msg, 'error');
         } finally {
-            setSaving(false);
+            setIsSaving(false);
         }
     };
 
@@ -112,7 +112,7 @@ export default function EditExpensePage() {
             totalAmount: calculateTotal(),
         });
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center h-[60vh]">
                 <Loader2 className="animate-spin text-primary" size={32} />
@@ -133,8 +133,8 @@ export default function EditExpensePage() {
                     <h1 className="text-3xl font-bold">Edit Expense Record</h1>
                 </div>
                 <div className="flex gap-2 w-full md:w-auto">
-                    <button onClick={handleSubmit} disabled={saving} className="btn btn-outline flex-1 md:flex-none justify-center">
-                        {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+                    <button onClick={handleSubmit} disabled={isSaving} className="btn btn-outline flex-1 md:flex-none justify-center">
+                        {isSaving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                         Save Changes
                     </button>
                     <button onClick={generatePDF} className="btn btn-primary flex-1 md:flex-none justify-center">

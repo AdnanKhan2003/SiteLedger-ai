@@ -18,7 +18,7 @@ import remarkGfm from 'remark-gfm';
 
 export default function AIInsightsPage() {
     const { user, token } = useAuth();
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
     const [stats, setStats] = useState<any>(null);
     const [insights, setInsights] = useState<string>('');
 
@@ -33,7 +33,7 @@ export default function AIInsightsPage() {
                 console.error("Error fetching AI insights:", error);
                 setInsights("Strategic insights are temporarily unavailable. You can still view your project data below.");
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
 
@@ -64,7 +64,7 @@ export default function AIInsightsPage() {
                     </div>
                 </div>
 
-                {loading ? (
+                {isLoading ? (
                     <div className="space-y-4 animate-pulse">
                         <div className="h-40 bg-gray-200 rounded-xl w-full"></div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

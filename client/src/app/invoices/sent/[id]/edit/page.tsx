@@ -13,8 +13,8 @@ export default function EditInvoicePage() {
     const id = params?.id;
     const { showToast } = useToast();
 
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
 
     const [invoiceData, setInvoiceData] = useState({
         invoiceNumber: '',
@@ -83,7 +83,7 @@ export default function EditInvoicePage() {
                 showToast('Failed to load data', 'error');
                 router.push('/invoices');
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
         loadData();
@@ -96,7 +96,7 @@ export default function EditInvoicePage() {
             return;
         }
 
-        setSaving(true);
+        setIsSaving(true);
         try {
             const payload = {
                 ...invoiceData,
@@ -116,7 +116,7 @@ export default function EditInvoicePage() {
             console.error(err);
             showToast(err.response?.data?.message || 'Failed to update invoice', 'error');
         } finally {
-            setSaving(false);
+            setIsSaving(false);
         }
     };
 
@@ -131,7 +131,7 @@ export default function EditInvoicePage() {
             totalAmount: calculateTotal(),
         });
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center h-[60vh]">
                 <Loader2 className="animate-spin text-primary" size={32} />
@@ -152,8 +152,8 @@ export default function EditInvoicePage() {
                     <h1 className="text-3xl font-bold">Edit Invoice</h1>
                 </div>
                 <div className="flex gap-2 w-full md:w-auto">
-                    <button onClick={handleUpdate} disabled={saving} className="btn btn-outline flex-1 md:flex-none justify-center">
-                        {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+                    <button onClick={handleUpdate} disabled={isSaving} className="btn btn-outline flex-1 md:flex-none justify-center">
+                        {isSaving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                         Update Invoice
                     </button>
                     <button onClick={generatePDF} className="btn btn-primary flex-1 md:flex-none justify-center">

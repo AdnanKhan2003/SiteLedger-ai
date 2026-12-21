@@ -31,32 +31,32 @@ import Link from 'next/link';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
-export default function Dashboard() {
+export default function DashboardPage() {
     const { user } = useAuth();
     const [stats, setStats] = useState<any>(null);
     const [costs, setCosts] = useState<any[]>([]);
     const [profitability, setProfitability] = useState<any[]>([]);
     const [costPeriod, setCostPeriod] = useState('all');
-    const [loading, setLoading] = useState(true);
-    const [fetchingCosts, setFetchingCosts] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isFetchingCosts, setIsFetchingCosts] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const fetchCosts = async () => {
-            setFetchingCosts(true);
+            setIsFetchingCosts(true);
             try {
                 const res = await api.get(`/analytics/costs?period=${costPeriod}`);
                 setCosts(res.data);
             } catch (err) {
                 console.error("Error fetching costs:", err);
             } finally {
-                setFetchingCosts(false);
+                setIsFetchingCosts(false);
             }
         };
-        if (user?.role === 'admin' && !loading) {
+        if (user?.role === 'admin' && !isLoading) {
             fetchCosts();
         }
-    }, [costPeriod, user, loading]);
+    }, [costPeriod, user, isLoading]);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -71,27 +71,27 @@ export default function Dashboard() {
                     setStats(statsRes.data);
                     setProfitability(profitRes.data);
                 } else {
-                    setLoading(false);
+                    setIsLoading(false);
                 }
             } catch (err) {
                 console.error("Dashboard fetch error:", err);
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
         fetchData();
     }, [user]);
 
     useEffect(() => {
-        if (!loading && containerRef.current) {
+        if (!isLoading && containerRef.current) {
             gsap.fromTo(containerRef.current.children,
                 { y: 20, opacity: 0 },
                 { y: 0, opacity: 1, stagger: 0.1, duration: 0.5, ease: 'power2.out' }
             );
         }
-    }, [loading]);
+    }, [isLoading]);
 
-    if (loading) return <div className="container flex justify-center items-center h-[50vh]">Loading Dashboard...</div>;
+    if (isLoading) return <div className="container flex justify-center items-center h-[50vh]">Loading Dashboard...</div>;
 
     
     if (user?.role === 'worker') {
@@ -244,7 +244,7 @@ export default function Dashboard() {
                         </div>
                     </div>
                     
-                    <div className={`flex-1 transition-opacity duration-300 ${fetchingCosts ? 'opacity-30 pointer-events-none' : 'opacity-100'}`}>
+                    <div className={`flex-1 transition-opacity duration-300 ${isFetchingCosts ? 'opacity-30 pointer-events-none' : 'opacity-100'}`}>
                         {costs.length > 0 ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -272,7 +272,7 @@ export default function Dashboard() {
                             </div>
                         )}
                     </div>
-                    {fetchingCosts && (
+                    {isFetchingCosts && (
                         <div className="absolute inset-0 flex items-center justify-center z-10">
                             <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                         </div>

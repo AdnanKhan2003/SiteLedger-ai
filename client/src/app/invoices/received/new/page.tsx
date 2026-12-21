@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 export default function NewExpensePage() {
     const router = useRouter();
     const { showToast } = useToast();
-    const [saving, setSaving] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
 
     const [vendorInfo, setVendorInfo] = useState({
@@ -56,7 +56,7 @@ export default function NewExpensePage() {
             return;
         }
 
-        setSaving(true);
+        setIsSaving(true);
         try {
             const payload = {
                 vendor: vendorInfo.name,
@@ -77,7 +77,7 @@ export default function NewExpensePage() {
             console.error(err);
             showToast(err.response?.data?.message || 'Failed to save expense', 'error');
         } finally {
-            setSaving(false);
+            setIsSaving(false);
         }
     };
 
@@ -109,8 +109,8 @@ export default function NewExpensePage() {
                     <p className="text-secondary">Enter details of a bill/invoice you received</p>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={handleSave} disabled={saving} className="btn btn-outline">
-                        {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+                    <button onClick={handleSave} disabled={isSaving} className="btn btn-outline">
+                        {isSaving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                         Save Record
                     </button>
                     <button onClick={generatePDF} className="btn btn-primary">

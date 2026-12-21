@@ -38,8 +38,8 @@ export default function EditProjectPage() {
     });
     const [workers, setWorkers] = useState<Worker[]>([]);
     const [selectedWorkers, setSelectedWorkers] = useState<string[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
     const [errors, setErrors] = useState<FormErrors>({});
     const [workerSearch, setWorkerSearch] = useState('');
 
@@ -81,7 +81,7 @@ export default function EditProjectPage() {
                 const errorMessage = err.response?.data?.message || 'Failed to load project data';
                 showToast(errorMessage, 'error');
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
         fetchData();
@@ -118,7 +118,7 @@ export default function EditProjectPage() {
             return;
         }
 
-        setSaving(true);
+        setIsSaving(true);
         try {
             await api.put(`/projects/${id}`, { ...formData, workers: selectedWorkers });
             showToast('Project updated successfully!', 'success');
@@ -127,7 +127,7 @@ export default function EditProjectPage() {
             const errorMessage = err.response?.data?.message || 'Failed to update project';
             showToast(errorMessage, 'error');
         } finally {
-            setSaving(false);
+            setIsSaving(false);
         }
     };
 
@@ -145,7 +145,7 @@ export default function EditProjectPage() {
         }
     };
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="p-8 text-center">
                 <Loader2 className="animate-spin mx-auto mb-2" size={32} />
@@ -297,17 +297,17 @@ export default function EditProjectPage() {
                         type="button"
                         onClick={() => router.back()}
                         className="btn btn-outline"
-                        disabled={saving}
+                        disabled={isSaving}
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         className="btn btn-primary flex items-center gap-2"
-                        disabled={saving}
+                        disabled={isSaving}
                     >
-                        {saving && <Loader2 size={16} className="animate-spin" />}
-                        {saving ? 'Saving...' : 'Save Changes'}
+                        {isSaving && <Loader2 size={16} className="animate-spin" />}
+                        {isSaving ? 'Saving...' : 'Save Changes'}
                     </button>
                 </div>
             </form>

@@ -12,7 +12,7 @@ export default function ViewExpensePage() {
     const id = params?.id;
     const { showToast } = useToast();
     const [expense, setExpense] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchExpense = async () => {
@@ -25,7 +25,7 @@ export default function ViewExpensePage() {
                 showToast('Failed to load expense', 'error');
                 router.push('/invoices');
             } finally {
-                setLoading(false);
+                setIsLoading(false);
             }
         };
         fetchExpense();
@@ -35,7 +35,7 @@ export default function ViewExpensePage() {
         if (expense) downloadExpensePdf(expense);
     };
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center h-[60vh]">
                 <Loader2 className="animate-spin text-primary" size={32} />

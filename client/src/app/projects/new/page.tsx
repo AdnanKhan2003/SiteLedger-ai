@@ -35,7 +35,7 @@ export default function NewProjectPage() {
     });
     const [workers, setWorkers] = useState<Worker[]>([]);
     const [selectedWorkers, setSelectedWorkers] = useState<string[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<FormErrors>({});
     const [workerSearch, setWorkerSearch] = useState('');
 
@@ -90,7 +90,7 @@ export default function NewProjectPage() {
             return;
         }
 
-        setLoading(true);
+        setIsLoading(true);
         try {
             await api.post('/projects', { ...formData, workers: selectedWorkers });
             showToast('Project created successfully!', 'success');
@@ -99,7 +99,7 @@ export default function NewProjectPage() {
             const errorMessage = err.response?.data?.message || 'Failed to create project';
             showToast(errorMessage, 'error');
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -260,17 +260,17 @@ export default function NewProjectPage() {
                         type="button"
                         onClick={() => router.back()}
                         className="btn btn-outline"
-                        disabled={loading}
+                        disabled={isLoading}
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         className="btn btn-primary flex items-center gap-2"
-                        disabled={loading}
+                        disabled={isLoading}
                     >
-                        {loading && <Loader2 size={16} className="animate-spin" />}
-                        {loading ? 'Creating...' : 'Create Project'}
+                        {isLoading && <Loader2 size={16} className="animate-spin" />}
+                        {isLoading ? 'Creating...' : 'Create Project'}
                     </button>
                 </div>
             </form>

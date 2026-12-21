@@ -19,13 +19,13 @@ interface Worker {
 
 export default function LaborPage() {
     const [workers, setWorkers] = useState<Worker[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
     const [deleteModal, setDeleteModal] = useState<{ open: boolean; workerId: string | null; workerName: string }>({
         open: false,
         workerId: null,
         workerName: ''
     });
-    const [deleting, setDeleting] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
     const { user } = useAuth();
     const { showToast } = useToast();
     const isAdmin = user?.role === 'admin';
@@ -41,7 +41,7 @@ export default function LaborPage() {
         } catch (err) {
             console.error(err);
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -56,7 +56,7 @@ export default function LaborPage() {
     const confirmDelete = async () => {
         if (!deleteModal.workerId) return;
 
-        setDeleting(true);
+        setIsDeleting(true);
         try {
             await api.delete(`/users/workers/${deleteModal.workerId}`);
             showToast('Worker deleted successfully', 'success');
@@ -66,7 +66,7 @@ export default function LaborPage() {
             console.error('Error deleting worker:', err);
             showToast('Unable to delete worker. Please try again.', 'error');
         } finally {
-            setDeleting(false);
+            setIsDeleting(false);
         }
     };
 
@@ -98,7 +98,7 @@ export default function LaborPage() {
                 </div>
             )}
 
-            {loading ? (
+            {isLoading ? (
                 <p>Loading workers...</p>
             ) : workers.length === 0 ? (
                 <div className="text-center py-16 text-secondary border-2 border-dashed border-border rounded flex flex-col items-center gap-4">
@@ -168,7 +168,7 @@ export default function LaborPage() {
                 confirmText="Delete"
                 cancelText="Cancel"
                 variant="danger"
-                loading={deleting}
+                isLoading={isDeleting}
             />
         </div>
     );

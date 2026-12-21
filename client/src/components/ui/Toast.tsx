@@ -24,6 +24,8 @@ export const useToast = () => {
     return context;
 };
 
+const TOAST_DURATION_MS = 4000;
+
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -33,7 +35,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
         setTimeout(() => {
             setToasts(prev => prev.filter(toast => toast.id !== id));
-        }, 4000);
+        }, TOAST_DURATION_MS);
     }, []);
 
     const removeToast = (id: string) => {

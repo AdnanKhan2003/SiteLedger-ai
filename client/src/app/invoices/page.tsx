@@ -36,7 +36,7 @@ export default function InvoicesPage() {
 
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [invoices, setInvoices] = useState<Invoice[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
     const [filter, setFilter] = useState('');
 
     
@@ -46,18 +46,18 @@ export default function InvoicesPage() {
         name: '',
         type: 'expense'
     });
-    const [deleting, setDeleting] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         if (user && user.role === 'admin') {
             fetchData();
         } else {
-            setLoading(false);
+            setIsLoading(false);
         }
     }, [user, activeTab]);
 
     const fetchData = async () => {
-        setLoading(true);
+        setIsLoading(true);
         try {
             if (activeTab === 'expenses') {
                 const res = await api.get('/expenses');
@@ -70,7 +70,7 @@ export default function InvoicesPage() {
             console.error(err);
             showToast('Failed to fetch data', 'error');
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -84,7 +84,7 @@ export default function InvoicesPage() {
 
     const handleDelete = async () => {
         if (!deleteModal.id) return;
-        setDeleting(true);
+        setIsDeleting(true);
         try {
             const endpoint = deleteModal.type === 'expense' ? `/expenses/${deleteModal.id}` : `/invoices/${deleteModal.id}`;
             await api.delete(endpoint);
@@ -101,7 +101,7 @@ export default function InvoicesPage() {
             const errorMessage = err.response?.data?.message || 'Failed to delete item';
             showToast(errorMessage, 'error');
         } finally {
-            setDeleting(false);
+            setIsDeleting(false);
         }
     };
 
@@ -184,7 +184,7 @@ export default function InvoicesPage() {
                 </button>
             </div>
 
-            {loading ? (
+            {isLoading ? (
                 <div className="flex justify-center py-12">
                     <p className="text-secondary">Loading {activeTab}...</p>
                 </div>
@@ -310,7 +310,7 @@ export default function InvoicesPage() {
                 confirmText="Delete"
                 cancelText="Cancel"
                 variant="danger"
-                loading={deleting}
+                isLoading={isDeleting}
             />
         </div>
     );

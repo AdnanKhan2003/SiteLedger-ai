@@ -27,7 +27,7 @@ export default function AttendancePage() {
     const [workers, setWorkers] = useState<Worker[]>([]);
     const [attendanceMap, setAttendanceMap] = useState<Record<string, AttendanceRecord>>({});
     const [selectedDate, setSelectedDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
-    const [loading, setLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
 
     useEffect(() => {
@@ -36,7 +36,7 @@ export default function AttendancePage() {
     }, [token, selectedDate]);
 
     const fetchData = async () => {
-        setLoading(true);
+        setIsLoading(true);
         try {
             if (user?.role === 'admin') {
                 const res = await api.get('/users/workers');
@@ -58,7 +58,7 @@ export default function AttendancePage() {
         } catch (err) {
             console.error(err);
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -168,7 +168,7 @@ export default function AttendancePage() {
                                         </tr>
                                     );
                                 })}
-                                {workers.length === 0 && !loading && (
+                                {workers.length === 0 && !isLoading && (
                                     <tr>
                                         <td colSpan={4} className="p-4 text-center text-secondary">No active workers found.</td>
                                     </tr>
@@ -233,7 +233,7 @@ export default function AttendancePage() {
                                         <button
                                             className="btn btn-primary w-full py-3 text-lg justify-center"
                                             onClick={() => markAttendance(myWorkerProfile._id, 'present')}
-                                            disabled={loading}
+                                            disabled={isLoading}
                                         >
                                             Mark Present
                                         </button>

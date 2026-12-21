@@ -11,7 +11,7 @@ interface ModalProps {
     confirmText?: string;
     cancelText?: string;
     variant?: 'danger' | 'warning' | 'info' | 'success';
-    loading?: boolean;
+    isLoading?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -23,7 +23,7 @@ export const Modal: React.FC<ModalProps> = ({
     confirmText = 'Confirm',
     cancelText = 'Cancel',
     variant = 'danger',
-    loading = false
+    isLoading = false
 }) => {
     if (!isOpen) return null;
 
@@ -56,7 +56,7 @@ export const Modal: React.FC<ModalProps> = ({
                     <button
                         onClick={onClose}
                         className="text-gray-400 hover:text-gray-600 transition-colors"
-                        disabled={loading}
+                        disabled={isLoading}
                     >
                         <X size={20} />
                     </button>
@@ -71,7 +71,7 @@ export const Modal: React.FC<ModalProps> = ({
                         <button
                             onClick={onClose}
                             className="btn btn-outline"
-                            disabled={loading}
+                            disabled={isLoading}
                         >
                             {cancelText}
                         </button>
@@ -84,9 +84,9 @@ export const Modal: React.FC<ModalProps> = ({
                                 ? 'bg-green-600 text-white hover:bg-green-700'
                                 : 'btn-primary'
                             }`}
-                        disabled={loading}
+                        disabled={isLoading}
                     >
-                        {loading ? 'Processing...' : confirmText}
+                        {isLoading ? 'Processing...' : confirmText}
                     </button>
                 </div>
             </div>

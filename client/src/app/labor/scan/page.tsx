@@ -5,6 +5,8 @@ import { format } from 'date-fns';
 import api from '@/lib/api';
 import { CheckCircle, AlertCircle } from 'lucide-react';
 
+const SCAN_RESULT_DISPLAY_MS = 2000;
+
 export default function ScanPage() {
     const [scanResult, setScanResult] = useState<string | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
@@ -50,7 +52,7 @@ export default function ScanPage() {
                 setMessage(null);
                 setScanResult(null);
                 window.location.reload();
-            }, 2000);
+            }, SCAN_RESULT_DISPLAY_MS);
         } catch (err: any) {
             setMessage({ type: 'error', text: err.response?.data?.message || 'Failed to mark attendance' });
         }

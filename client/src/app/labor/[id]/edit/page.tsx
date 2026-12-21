@@ -40,8 +40,8 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
         specialty: '',
         dailyRate: '',
     });
-    const [loading, setLoading] = useState(false);
-    const [fetchingWorker, setFetchingWorker] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isFetchingWorker, setIsFetchingWorker] = useState(true);
     const [errors, setErrors] = useState<FormErrors>({});
 
     
@@ -76,7 +76,7 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
                 showToast('Unable to load worker information. Please try again.', 'error');
                 router.push('/labor');
             } finally {
-                setFetchingWorker(false);
+                setIsFetchingWorker(false);
             }
         };
         fetchWorker();
@@ -125,7 +125,7 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
             return;
         }
 
-        setLoading(true);
+        setIsLoading(true);
         try {
             await api.put(`/users/workers/${workerId}`, formData);
             showToast('Worker updated successfully!', 'success');
@@ -135,11 +135,11 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
             
             showToast('Unable to update worker. Please check your information and try again.', 'error');
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
-    if (fetchingWorker) {
+    if (isFetchingWorker) {
         return <div className="container">Loading worker data...</div>;
     }
 
@@ -227,17 +227,17 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
                         type="button"
                         onClick={() => router.back()}
                         className="btn btn-outline"
-                        disabled={loading}
+                        disabled={isLoading}
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         className="btn btn-primary flex items-center gap-2"
-                        disabled={loading}
+                        disabled={isLoading}
                     >
-                        {loading && <Loader2 size={16} className="animate-spin" />}
-                        {loading ? 'Updating...' : 'Update Worker'}
+                        {isLoading && <Loader2 size={16} className="animate-spin" />}
+                        {isLoading ? 'Updating...' : 'Update Worker'}
                     </button>
                 </div>
             </form>

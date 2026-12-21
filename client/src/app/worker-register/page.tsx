@@ -39,7 +39,7 @@ export default function WorkerRegisterPage() {
         workerRole: '',
         dailyRate: ''
     });
-    const [loading, setLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<FormErrors>({});
     const [serverError, setServerError] = useState('');
     const [successModal, setSuccessModal] = useState<{ open: boolean; workerName: string }>({
@@ -72,7 +72,7 @@ export default function WorkerRegisterPage() {
 
         if (!validateForm()) return;
 
-        setLoading(true);
+        setIsLoading(true);
         try {
             await api.post('/auth/register', formData);
 
@@ -82,7 +82,7 @@ export default function WorkerRegisterPage() {
             const errorMessage = err.response?.data?.message || 'Registration failed';
             setServerError(errorMessage);
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -212,10 +212,10 @@ export default function WorkerRegisterPage() {
                     <button
                         type="submit"
                         className="btn btn-primary w-full flex items-center justify-center gap-2 mt-6"
-                        disabled={loading}
+                        disabled={isLoading}
                     >
-                        {loading && <Loader2 size={16} className="animate-spin" />}
-                        {loading ? 'Creating Account...' : 'Register'}
+                        {isLoading && <Loader2 size={16} className="animate-spin" />}
+                        {isLoading ? 'Creating Account...' : 'Register'}
                     </button>
 
                     <p className="text-center text-sm text-secondary mt-4">

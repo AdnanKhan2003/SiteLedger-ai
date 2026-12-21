@@ -7,10 +7,10 @@ import { useLineItems } from '@/hooks/useLineItems';
 import api from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 
-export default function InvoiceGenerator() {
+export default function GenerateInvoicePage() {
     const router = useRouter();
     const { showToast } = useToast();
-    const [saving, setSaving] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     const [invoiceData, setInvoiceData] = useState({
         invoiceNumber: `INV-${new Date().toISOString().slice(0, 19).replace(/\D/g, '')}`,
@@ -49,7 +49,7 @@ export default function InvoiceGenerator() {
             return;
         }
 
-        setSaving(true);
+        setIsSaving(true);
         try {
             const payload = {
                 ...invoiceData,
@@ -70,7 +70,7 @@ export default function InvoiceGenerator() {
             console.error(err);
             showToast(err.response?.data?.message || 'Failed to save invoice', 'error');
         } finally {
-            setSaving(false);
+            setIsSaving(false);
         }
     };
 
@@ -93,8 +93,8 @@ export default function InvoiceGenerator() {
                     <p className="text-secondary">Create and export invoices for clients</p>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={handleSave} disabled={saving} className="btn btn-outline">
-                        {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+                    <button onClick={handleSave} disabled={isSaving} className="btn btn-outline">
+                        {isSaving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                         Save Invoice
                     </button>
                     <button onClick={generatePDF} className="btn btn-primary">
