@@ -7,8 +7,7 @@ import APIResponse from '../lib/APIResponse';
 import APIError from '../lib/APIError';
 import { clearAnalyticsCache } from '../lib/redis';
 import logger from '../lib/logger';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'supersecretkey123';
+import { JWT_SECRET } from '../constants/env';
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
     const { name, email, password, phone, specialty, workerRole, dailyRate, photoUrl } = req.body;
@@ -62,11 +61,16 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
 export const login = asyncHandler(async (req: Request, res: Response) => {
     const { email, password } = req.body;
 
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+        throw new APIError(400, 'Email and password are required');
+    }
+
     const user = await User.findOne({ email });
     if (!user) throw new APIError(401, 'Invalid credentials');
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) throw new APIError(401, 'Invalid credentials');
+    if (user.status === 'inactive') throw new APIError(403, 'Account is deactivated');
 
     logger.info('User logged in', { email, role: user.role });
 

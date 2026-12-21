@@ -15,7 +15,7 @@ const getEnv = (key: string, defaultValue?: string): string => {
 const PORT = getEnv("PORT", "5000");
 const MONGODB_URI = getEnv("MONGODB_URI", process.env.MONGO_URI || "");
 const FRONTEND_URL = getEnv("FRONTEND_URL", "http://localhost:3000");
-const JWT_SECRET = getEnv("JWT_SECRET", "supersecretkey123");
+const JWT_SECRET = getEnv("JWT_SECRET");
 const NODE_ENV = getEnv("NODE_ENV", "development");
 const GEMINI_API_KEY = getEnv("GEMINI_API_KEY", "");
 const REDIS_URL = getEnv("REDIS_URL", "redis://localhost:6379");
