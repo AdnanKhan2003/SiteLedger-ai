@@ -6,13 +6,11 @@ export interface IExpense extends Document {
         name: string;
         quantity: number;
         price: number;
-        gstRate?: number;
         amount: number;
     }>;
     category: 'materials' | 'labor' | 'equipment' | 'miscellaneous';
     subCategory?: string; 
     totalAmount: number;
-    totalGst: number;
     invoiceNumber?: string;
     invoiceDate: Date;
     invoiceUrl: string;
@@ -30,7 +28,6 @@ const ExpenseSchema: Schema = new Schema(
                 name: String,
                 quantity: Number,
                 price: Number,
-                gstRate: Number,
                 amount: Number,
             }
         ],
@@ -41,7 +38,6 @@ const ExpenseSchema: Schema = new Schema(
         },
         subCategory: { type: String },
         totalAmount: { type: Number, required: true },
-        totalGst: { type: Number, default: 0 },
         invoiceNumber: { type: String },
         invoiceDate: { type: Date, default: Date.now },
         invoiceUrl: { type: String },
