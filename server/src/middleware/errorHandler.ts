@@ -16,8 +16,8 @@ const errorHandler = (err: any, req: Request, res: Response, next: NextFunction)
         errors = err.errors.length > 0 ? err.errors : null;
     } else if (err instanceof mongoose.Error.ValidationError) {
         statusCode = 400;
-        message = 'Validation failed.';
         errors = Object.values(err.errors).map((e) => ({ field: e.path, message: e.message }));
+        message = errors[0]?.message ?? 'Validation failed.';
     } else if (err instanceof mongoose.Error.CastError) {
         statusCode = 400;
         message = `Invalid ${err.path}.`;

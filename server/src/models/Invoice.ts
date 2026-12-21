@@ -26,7 +26,10 @@ export interface IInvoice extends Document {
     totalAmount: number;
     status: 'draft' | 'sent' | 'paid';
     notes?: string;
+    project?: mongoose.Types.ObjectId;
 }
+
+export const REVENUE_STATUSES = ['sent', 'paid'];
 
 const InvoiceSchema: Schema = new Schema({
     invoiceNumber: { type: String, required: true },

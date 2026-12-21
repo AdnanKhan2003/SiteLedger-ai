@@ -14,11 +14,15 @@ export interface IProject extends Document {
 
 const ProjectSchema: Schema = new Schema(
     {
-        name: { type: String, required: true },
-        client: { type: String, required: true },
-        location: { type: String, required: true },
-        budget: { type: Number, required: true },
-        startDate: { type: Date, required: true },
+        name: { type: String, required: [true, 'Project name is required'], trim: true },
+        client: { type: String, required: [true, 'Client name is required'], trim: true },
+        location: { type: String, required: [true, 'Location is required'], trim: true },
+        budget: {
+            type: Number,
+            required: [true, 'Budget is required'],
+            validate: { validator: (value: number) => value > 0, message: 'Budget must be a positive number' },
+        },
+        startDate: { type: Date, required: [true, 'Start date is required'] },
         endDate: { type: Date },
         status: {
             type: String,

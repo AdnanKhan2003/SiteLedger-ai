@@ -2,11 +2,19 @@ import { Request, Response } from 'express';
 import Invoice from '../models/Invoice';
 import { apiError, apiResponse } from '../lib/respond';
 import { clearAnalyticsCache } from '../lib/redis';
+import { saveChanges } from '../lib/saveChanges';
+import { withTotals } from '../lib/totals';
 import logger from '../lib/logger';
 
+const assertNumberIsFree = async (invoiceNumber: unknown, exceptId?: string) => {
+    if (!invoiceNumber) return;
+    const filter = exceptId ? { invoiceNumber, _id: { $ne: exceptId } } : { invoiceNumber };
+    if (await Invoice.exists(filter)) throw apiError(409, `Invoice number ${invoiceNumber} already exists`);
+};
+
 export const createInvoice = async (req: Request, res: Response) => {
-    const invoice = new Invoice(req.body);
-    const saved = await invoice.save();
+    await assertNumberIsFree(req.body.invoiceNumber);
+    const saved = await Invoice.create(withTotals(req.body, 'rate'));
     await clearAnalyticsCache();
     logger.info('Invoice created', { invoiceId: saved._id.toString(), invoiceNumber: saved.invoiceNumber });
     apiResponse(res, saved, "Invoice created successfully", 201);
@@ -26,8 +34,11 @@ export const getInvoiceById = async (req: Request, res: Response) => {
 };
 
 export const updateInvoice = async (req: Request, res: Response) => {
-    const invoice = await Invoice.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const invoice = await Invoice.findById(req.params.id);
     if (!invoice) throw apiError(404, 'Invoice not found');
+
+    await assertNumberIsFree(req.body.invoiceNumber, invoice.id);
+    await saveChanges(invoice, withTotals(req.body, 'rate'));
     await clearAnalyticsCache();
     logger.info('Invoice updated', { invoiceId: req.params.id });
     apiResponse(res, invoice, "Invoice updated successfully");
