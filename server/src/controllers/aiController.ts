@@ -10,6 +10,7 @@ import { startOfMonth } from '../lib/dates';
 import logger from '../lib/logger';
 import { GEMINI_API_KEY } from '../constants/env';
 import { authUser } from '../middleware/auth';
+import { TOO_MANY_REQUESTS } from '../constants/http';
 
 const model = new GoogleGenerativeAI(GEMINI_API_KEY).getGenerativeModel({ model: 'gemini-2.5-flash' });
 
@@ -110,7 +111,7 @@ const generateInsights = async (promptData: Record<string, unknown>) => {
 
         const err = geminiError as any;
         if (
-            err?.status === 429 ||
+            err?.status === TOO_MANY_REQUESTS ||
             err?.message?.toLowerCase().includes('quota') ||
             err?.message?.toLowerCase().includes('limit') ||
             String(geminiError).toLowerCase().includes('quota')

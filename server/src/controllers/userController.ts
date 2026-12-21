@@ -5,6 +5,7 @@ import { apiError, apiResponse } from '../lib/respond';
 import { clearAnalyticsCache } from '../lib/redis';
 import logger from '../lib/logger';
 import { authUser } from '../middleware/auth';
+import { NOT_FOUND } from '../constants/http';
 
 export const getWorkers = async (req: Request, res: Response) => {
     const user = authUser(req);
@@ -22,7 +23,7 @@ export const getWorkers = async (req: Request, res: Response) => {
 
 export const getWorkerById = async (req: Request, res: Response) => {
     const worker = await User.findById(req.params.id).select('-passwordHash');
-    if (!worker) throw apiError(404, 'Worker not found');
+    if (!worker) throw apiError(NOT_FOUND, 'Worker not found');
 
     logger.debug('Worker profile fetched', { workerId: req.params.id });
     apiResponse(res, worker);
@@ -37,7 +38,7 @@ export const updateWorker = async (req: Request, res: Response) => {
         { new: true, runValidators: true }
     ).select('-passwordHash');
 
-    if (!updatedWorker) throw apiError(404, 'Worker not found');
+    if (!updatedWorker) throw apiError(NOT_FOUND, 'Worker not found');
 
     await clearAnalyticsCache();
     logger.info('Worker updated', { workerId: req.params.id, updatedBy: String(authUser(req)._id) });
@@ -47,7 +48,7 @@ export const updateWorker = async (req: Request, res: Response) => {
 
 export const deleteWorker = async (req: Request, res: Response) => {
     const deletedWorker = await User.findByIdAndUpdate(req.params.id, { status: 'inactive' }, { new: true });
-    if (!deletedWorker) throw apiError(404, 'Worker not found');
+    if (!deletedWorker) throw apiError(NOT_FOUND, 'Worker not found');
 
     await Project.updateMany({ workers: deletedWorker._id }, { $pull: { workers: deletedWorker._id } });
     await clearAnalyticsCache();

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import redis, { isRedisConnected } from '../lib/redis';
 import { apiResponse, body } from '../lib/respond';
 import logger from '../lib/logger';
+import { SERVICE_UNAVAILABLE } from '../constants/http';
 
 const redisStatus = async () => {
     if (!redis) return 'DISABLED';
@@ -24,6 +25,6 @@ export const getHealth = async (req: Request, res: Response) => {
     if (status !== 'UP') logger.warn(`System health is ${status}`, checks);
 
     const data = { status, uptime: process.uptime(), timestamp: new Date().toISOString(), checks };
-    if (status === 'DOWN') return res.status(503).json(body(false, 'Database is unavailable', data, null));
+    if (status === 'DOWN') return res.status(SERVICE_UNAVAILABLE).json(body(false, 'Database is unavailable', data, null));
     apiResponse(res, data, 'Health check completed');
 };

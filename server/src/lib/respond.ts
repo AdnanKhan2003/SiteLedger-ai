@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { OK } from '../constants/http';
 
 type FieldError = { field: string; message: string };
 
@@ -22,7 +23,7 @@ const body = <T>(success: boolean, message: string, data: T | null, errors: Fiel
     errors,
 });
 
-const apiResponse = <T>(res: Response, data: T, message = 'Success', statusCode = 200) =>
+const apiResponse = <T>(res: Response, data: T, message = 'Success', statusCode = OK) =>
     res.status(statusCode).json(body(true, message, data, null));
 
 const apiError = (statusCode: number, message: string, errors: FieldError[] = []): ApiError =>

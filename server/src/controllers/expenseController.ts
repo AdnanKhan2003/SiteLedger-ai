@@ -5,12 +5,13 @@ import { clearAnalyticsCache } from "../lib/redis";
 import { saveChanges } from "../lib/saveChanges";
 import { withTotals } from "../lib/totals";
 import logger from "../lib/logger";
+import { CREATED, NOT_FOUND } from '../constants/http';
 
 export const createExpense = async (req: Request, res: Response) => {
   const saved = await Expense.create(withTotals(req.body, "price"));
   await clearAnalyticsCache();
   logger.info('Expense created', { expenseId: saved._id.toString() });
-  apiResponse(res, saved, "Expense created successfully", 201);
+  apiResponse(res, saved, "Expense created successfully", CREATED);
 };
 
 export const getExpenses = async (req: Request, res: Response) => {
@@ -34,14 +35,14 @@ export const getExpenses = async (req: Request, res: Response) => {
 
 export const getExpenseById = async (req: Request, res: Response) => {
   const expense = await Expense.findById(req.params.id).populate("project", "name");
-  if (!expense) throw apiError(404, "Expense not found");
+  if (!expense) throw apiError(NOT_FOUND, "Expense not found");
   logger.debug('Expense fetched by id', { expenseId: req.params.id });
   apiResponse(res, expense);
 };
 
 export const updateExpense = async (req: Request, res: Response) => {
   const expense = await Expense.findById(req.params.id);
-  if (!expense) throw apiError(404, "Expense not found");
+  if (!expense) throw apiError(NOT_FOUND, "Expense not found");
 
   await saveChanges(expense, withTotals(req.body, "price"));
   await clearAnalyticsCache();
@@ -51,7 +52,7 @@ export const updateExpense = async (req: Request, res: Response) => {
 
 export const deleteExpense = async (req: Request, res: Response) => {
   const expense = await Expense.findByIdAndDelete(req.params.id);
-  if (!expense) throw apiError(404, "Expense not found");
+  if (!expense) throw apiError(NOT_FOUND, "Expense not found");
   await clearAnalyticsCache();
   logger.info('Expense deleted', { expenseId: req.params.id });
   apiResponse(res, null, "Expense deleted successfully");

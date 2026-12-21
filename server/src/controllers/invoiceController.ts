@@ -5,11 +5,12 @@ import { clearAnalyticsCache } from '../lib/redis';
 import { saveChanges } from '../lib/saveChanges';
 import { withTotals } from '../lib/totals';
 import logger from '../lib/logger';
+import { CREATED, NOT_FOUND, CONFLICT } from '../constants/http';
 
 const assertNumberIsFree = async (invoiceNumber: unknown, exceptId?: string) => {
     if (!invoiceNumber) return;
     const filter = exceptId ? { invoiceNumber, _id: { $ne: exceptId } } : { invoiceNumber };
-    if (await Invoice.exists(filter)) throw apiError(409, `Invoice number ${invoiceNumber} already exists`);
+    if (await Invoice.exists(filter)) throw apiError(CONFLICT, `Invoice number ${invoiceNumber} already exists`);
 };
 
 export const createInvoice = async (req: Request, res: Response) => {
@@ -17,7 +18,7 @@ export const createInvoice = async (req: Request, res: Response) => {
     const saved = await Invoice.create(withTotals(req.body, 'rate'));
     await clearAnalyticsCache();
     logger.info('Invoice created', { invoiceId: saved._id.toString(), invoiceNumber: saved.invoiceNumber });
-    apiResponse(res, saved, "Invoice created successfully", 201);
+    apiResponse(res, saved, "Invoice created successfully", CREATED);
 };
 
 export const getInvoices = async (req: Request, res: Response) => {
@@ -28,14 +29,14 @@ export const getInvoices = async (req: Request, res: Response) => {
 
 export const getInvoiceById = async (req: Request, res: Response) => {
     const invoice = await Invoice.findById(req.params.id).populate('project', 'name');
-    if (!invoice) throw apiError(404, 'Invoice not found');
+    if (!invoice) throw apiError(NOT_FOUND, 'Invoice not found');
     logger.debug('Invoice fetched by id', { invoiceId: req.params.id });
     apiResponse(res, invoice);
 };
 
 export const updateInvoice = async (req: Request, res: Response) => {
     const invoice = await Invoice.findById(req.params.id);
-    if (!invoice) throw apiError(404, 'Invoice not found');
+    if (!invoice) throw apiError(NOT_FOUND, 'Invoice not found');
 
     await assertNumberIsFree(req.body.invoiceNumber, invoice.id);
     await saveChanges(invoice, withTotals(req.body, 'rate'));
@@ -46,7 +47,7 @@ export const updateInvoice = async (req: Request, res: Response) => {
 
 export const deleteInvoice = async (req: Request, res: Response) => {
     const invoice = await Invoice.findByIdAndDelete(req.params.id);
-    if (!invoice) throw apiError(404, 'Invoice not found');
+    if (!invoice) throw apiError(NOT_FOUND, 'Invoice not found');
     await clearAnalyticsCache();
     logger.info('Invoice deleted', { invoiceId: req.params.id });
     apiResponse(res, null, 'Invoice deleted successfully');

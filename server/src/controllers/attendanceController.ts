@@ -5,6 +5,7 @@ import { clearAnalyticsCache } from "../lib/redis";
 import { isWithinADayOfToday, toDay } from "../lib/dates";
 import logger from "../lib/logger";
 import { authUser } from "../middleware/auth";
+import { CREATED, BAD_REQUEST, CONFLICT } from '../constants/http';
 
 export const markAttendance = async (req: Request, res: Response) => {
   const user = authUser(req);
@@ -14,16 +15,16 @@ export const markAttendance = async (req: Request, res: Response) => {
   const status = isWorker ? "pending" : req.body.status;
   const date = toDay(req.body.date);
 
-  if (!workerId) throw apiError(400, "Worker ID is required.");
+  if (!workerId) throw apiError(BAD_REQUEST, "Worker ID is required.");
   if (isWorker && !isWithinADayOfToday(date)) {
-    throw apiError(400, "Workers can only mark attendance for today.");
+    throw apiError(BAD_REQUEST, "Workers can only mark attendance for today.");
   }
 
   const existing = await Attendance.findOne({ worker: workerId, date });
 
   if (existing) {
     if (isWorker && existing.status !== "pending") {
-      throw apiError(409, "Attendance for this day has already been verified.");
+      throw apiError(CONFLICT, "Attendance for this day has already been verified.");
     }
     if (timeOut) existing.timeOut = timeOut;
     if (!isWorker && status) existing.status = status;
@@ -37,7 +38,7 @@ export const markAttendance = async (req: Request, res: Response) => {
   const saved = await Attendance.create({ worker: workerId, date, timeIn, status: status || "present", notes });
   await clearAnalyticsCache();
   logger.info('Attendance marked', { workerId, date, status: saved.status });
-  apiResponse(res, saved, "Attendance marked successfully", 201);
+  apiResponse(res, saved, "Attendance marked successfully", CREATED);
 };
 
 export const getAttendance = async (req: Request, res: Response) => {
