@@ -1,14 +1,25 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
-import { apiError } from '../lib/respond';
+import * as userRepository from '../repositories/userRepository';
+import { domainError } from '../lib/errors';
 import { clearAnalyticsCache } from '../lib/redis';
 import logger from '../lib/logger';
 import { JWT_SECRET } from '../constants/env';
 import { DEFAULT_SALT_ROUNDS } from '../constants/constants';
-import { BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, CONFLICT } from '../constants/http';
 
 const TOKEN_TTL = '7d';
+
+type RegisterInput = {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    specialty?: string;
+    workerRole?: string;
+    dailyRate?: number;
+    photoUrl?: string;
+};
 
 const createSession = (user: User) => ({
     token: jwt.sign({ id: user._id, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: TOKEN_TTL }),
@@ -26,45 +37,42 @@ const createSession = (user: User) => ({
     },
 });
 
-export const registerWorker = async (input: Record<string, any>) => {
-    const { name, email, password, phone, specialty, workerRole, dailyRate, photoUrl } = input;
+export const registerWorker = async ({ password, ...profile }: RegisterInput) => {
+    if (await userRepository.emailExists(profile.email)) throw domainError('conflict', 'Email already exists');
 
-    if (!name || !email || !password) {
-        throw apiError(BAD_REQUEST, 'Name, email, and password are required');
-    }
-
-    if (await User.exists({ email })) throw apiError(CONFLICT, 'Email already exists');
-
-    const user = await User.create({
-        name,
-        email,
+    const user = await userRepository.createUser({
+        ...profile,
         passwordHash: await bcrypt.hash(password, DEFAULT_SALT_ROUNDS),
         role: 'worker',
-        phone,
-        specialty,
-        workerRole,
-        dailyRate: dailyRate ? Number(dailyRate) : undefined,
-        photoUrl,
         status: 'active',
     });
     await clearAnalyticsCache();
 
-    logger.info('New worker registered', { email, name });
+    logger.info('New worker registered', { email: profile.email, name: profile.name });
     return createSession(user);
 };
 
-export const login = async (email: unknown, password: unknown) => {
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-        throw apiError(BAD_REQUEST, 'Email and password are required');
-    }
-
-    const user = await User.findOne({ email });
-    if (!user) throw apiError(UNAUTHORIZED, 'Invalid credentials');
+export const login = async (email: string, password: string) => {
+    const user = await userRepository.findUserByEmail(email);
+    if (!user) throw domainError('unauthorized', 'Invalid credentials');
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) throw apiError(UNAUTHORIZED, 'Invalid credentials');
-    if (user.status === 'inactive') throw apiError(FORBIDDEN, 'Account is deactivated');
+    if (!isMatch) throw domainError('unauthorized', 'Invalid credentials');
+    if (user.status === 'inactive') throw domainError('forbidden', 'Account is deactivated');
 
     logger.info('User logged in', { email, role: user.role });
     return createSession(user);
+};
+
+export const authenticate = async (token: string) => {
+    let payload: string | jwt.JwtPayload;
+    try {
+        payload = jwt.verify(token, JWT_SECRET);
+    } catch {
+        throw domainError('unauthorized', 'Invalid or expired token');
+    }
+
+    const user = typeof payload === 'object' ? await userRepository.findUserById(payload.id) : null;
+    if (!user || user.status === 'inactive') throw domainError('unauthorized', 'Account not found or deactivated');
+    return user;
 };

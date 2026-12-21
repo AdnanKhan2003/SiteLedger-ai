@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-import { JWT_SECRET } from '../constants/env';
 import User from '../models/User';
+import { authenticate } from '../services/authService';
 import { apiError } from '../lib/respond';
 import { UNAUTHORIZED } from '../constants/http';
 
@@ -17,17 +16,7 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) throw apiError(UNAUTHORIZED, 'Access denied, token missing');
 
-    let payload: string | jwt.JwtPayload;
-    try {
-        payload = jwt.verify(token, JWT_SECRET);
-    } catch {
-        throw apiError(UNAUTHORIZED, 'Invalid or expired token');
-    }
-
-    const user = typeof payload === 'object' ? await User.findById(payload.id).select('-passwordHash') : null;
-    if (!user || user.status === 'inactive') throw apiError(UNAUTHORIZED, 'Account not found or deactivated');
-
-    req.user = user;
+    req.user = await authenticate(token);
     next();
 };
 
