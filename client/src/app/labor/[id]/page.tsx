@@ -1,12 +1,12 @@
 'use client';
-import { useEffect, useState, useRef } from 'react';
+import { use, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { ArrowLeft, Download } from 'lucide-react';
 
-export default function WorkerDetail({ params }: { params: { id: string } }) {
+export default function WorkerDetail({ params }: { params: Promise<{ id: string }> }) {
     const router = useRouter();
     const { user } = useAuth();
     const [worker, setWorker] = useState<any>(null);
@@ -14,12 +14,12 @@ export default function WorkerDetail({ params }: { params: { id: string } }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isAdmin = user?.role === 'admin';
 
-    const workerId = params.id;
+    const { id: workerId } = use(params);
 
     useEffect(() => {
         const fetchWorker = async () => {
             try {
-                const res = await api.get(`/workers/${workerId}`);
+                const res = await api.get(`/users/workers/${workerId}`);
                 setWorker(res.data);
                 generateQR(res.data._id);
             } catch (err) {
