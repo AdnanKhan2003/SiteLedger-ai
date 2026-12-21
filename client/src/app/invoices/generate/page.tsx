@@ -91,6 +91,7 @@ export default function InvoiceGenerator() {
                 companyPhone: companyInfo.phone,
                 items: items.map(({ id, ...rest }) => rest),
                 totalAmount: calculateTotal(),
+                project: selectedProjectId || undefined,
                 status: 'sent'
             };
 
