@@ -5,8 +5,8 @@ import http from 'http';
 import app from './app';
 import connectDB from './config/db';
 import logger from './lib/logger';
+import { PORT } from './constants/env';
 
-const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
 
 connectDB().then(() => {

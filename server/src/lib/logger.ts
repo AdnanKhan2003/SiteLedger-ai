@@ -1,8 +1,9 @@
 import winston from 'winston';
+import { NODE_ENV } from '../constants/env';
 
 const { combine, timestamp, printf, colorize, errors, json } = winston.format;
 
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = NODE_ENV === 'production';
 
 const devFormat = combine(
     colorize({ all: true }),
