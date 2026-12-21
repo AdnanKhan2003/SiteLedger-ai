@@ -31,6 +31,12 @@ export const optionalNumber = (value: unknown, field: string) => {
     return number;
 };
 
+export const optionalOneOf = <T extends string>(value: unknown, allowed: readonly T[], field: string) => {
+    if (isBlank(value)) return undefined;
+    if (!allowed.includes(value as T)) throw apiError(BAD_REQUEST, `${field} must be one of: ${allowed.join(', ')}`);
+    return value as T;
+};
+
 export const optionalDay = (value: unknown) => (isBlank(value) ? undefined : toDay(value));
 
 export const optionalDate = (value: unknown, field: string) => {

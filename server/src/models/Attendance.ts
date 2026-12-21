@@ -1,11 +1,13 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export const ATTENDANCE_STATUSES = ['present', 'absent', 'half-day', 'leave', 'pending'] as const;
+
 interface Attendance extends Document {
     worker: mongoose.Types.ObjectId;
     date: Date; 
     timeIn?: Date;
     timeOut?: Date;
-    status: 'present' | 'absent' | 'half-day' | 'leave' | 'pending';
+    status: (typeof ATTENDANCE_STATUSES)[number];
     notes?: string;
 }
 
@@ -17,7 +19,7 @@ const AttendanceSchema: Schema = new Schema(
         timeOut: { type: Date },
         status: {
             type: String,
-            enum: ['present', 'absent', 'half-day', 'leave', 'pending'],
+            enum: ATTENDANCE_STATUSES,
             default: 'present'
         },
         notes: { type: String },

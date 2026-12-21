@@ -1,54 +1,60 @@
 import Attendance from "../models/Attendance";
 import User from "../models/User";
-import { apiError } from "../lib/respond";
+import * as attendanceRepository from "../repositories/attendanceRepository";
+import { domainError } from "../lib/errors";
 import { clearAnalyticsCache } from "../lib/redis";
-import { isWithinADayOfToday, toDay } from "../lib/dates";
+import { isWithinADayOfToday } from "../lib/dates";
 import logger from "../lib/logger";
-import { BAD_REQUEST, CONFLICT } from "../constants/http";
 
-type MarkInput = { workerId?: string; date?: unknown; timeIn?: Date; timeOut?: Date; status?: Attendance["status"]; notes?: string };
+type MarkInput = {
+  workerId?: string;
+  date: Date;
+  timeIn?: Date;
+  timeOut?: Date;
+  status?: Attendance["status"];
+  notes?: string;
+};
 
 export const markAttendance = async (user: User, input: MarkInput) => {
   const isWorker = user.role === "worker";
-  const workerId = isWorker ? user._id : input.workerId;
+  const workerId = isWorker ? String(user._id) : input.workerId;
   const status = isWorker ? "pending" : input.status;
-  const date = toDay(input.date);
 
-  if (!workerId) throw apiError(BAD_REQUEST, "Worker ID is required.");
-  if (isWorker && !isWithinADayOfToday(date)) {
-    throw apiError(BAD_REQUEST, "Workers can only mark attendance for today.");
+  if (!workerId) throw domainError("invalid", "Worker ID is required.");
+  if (isWorker && !isWithinADayOfToday(input.date)) {
+    throw domainError("invalid", "Workers can only mark attendance for today.");
   }
 
-  const existing = await Attendance.findOne({ worker: workerId, date });
+  const existing = await attendanceRepository.findAttendanceForDay(workerId, input.date);
 
   if (existing) {
     if (isWorker && existing.status !== "pending") {
-      throw apiError(CONFLICT, "Attendance for this day has already been verified.");
+      throw domainError("conflict", "Attendance for this day has already been verified.");
     }
     if (input.timeOut) existing.timeOut = input.timeOut;
     if (!isWorker && status) existing.status = status;
 
-    await existing.save();
+    await attendanceRepository.saveAttendance(existing);
     await clearAnalyticsCache();
-    logger.info('Attendance updated', { workerId, date });
+    logger.info('Attendance updated', { workerId, date: input.date });
     return { record: existing, created: false };
   }
 
-  const record = await Attendance.create({ worker: workerId, date, timeIn: input.timeIn, status: status || "present", notes: input.notes });
+  const record = await attendanceRepository.createAttendance({
+    worker: workerId,
+    date: input.date,
+    timeIn: input.timeIn,
+    status: status || "present",
+    notes: input.notes,
+  });
   await clearAnalyticsCache();
-  logger.info('Attendance marked', { workerId, date, status: record.status });
+  logger.info('Attendance marked', { workerId, date: input.date, status: record.status });
   return { record, created: true };
 };
 
-export const listAttendance = async (user: User, filters: { date?: unknown; workerId?: unknown }) => {
-  const query: Record<string, unknown> = {};
-
-  if (user.role === "worker") query.worker = user._id;
-  else if (filters.workerId) query.worker = filters.workerId;
-
-  if (filters.date) query.date = toDay(filters.date);
-
-  const list = await Attendance.find(query).populate("worker", "name workerRole");
+export const listAttendance = async (user: User, filters: { workerId?: string; date?: Date }) => {
+  const workerId = user.role === "worker" ? String(user._id) : filters.workerId;
+  const list = await attendanceRepository.listAttendance({ workerId, date: filters.date });
   logger.debug('Attendance fetched', { role: user.role, count: list.length });
   return list;
 };
