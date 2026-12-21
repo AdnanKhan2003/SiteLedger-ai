@@ -22,7 +22,7 @@ interface FormErrors {
     name?: string;
     phone?: string;
     specialty?: string;
-    role?: string;
+    workerRole?: string;
     dailyRate?: string;
 }
 
@@ -36,7 +36,7 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
     const [formData, setFormData] = useState({
         name: '',
         phone: '',
-        role: '',
+        workerRole: '',
         specialty: '',
         dailyRate: '',
     });
@@ -66,7 +66,7 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
                 setFormData({
                     name: worker.name || '',
                     phone: worker.phone || '',
-                    role: worker.role || '',
+                    workerRole: worker.workerRole || '',
                     specialty: worker.specialty || '',
                     dailyRate: worker.dailyRate?.toString() || '',
                 });
@@ -97,8 +97,8 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
             newErrors.specialty = 'Please select a specialty';
         }
 
-        if (!formData.role.trim() || formData.role.trim().length < 2) {
-            newErrors.role = 'Role must be at least 2 characters';
+        if (!formData.workerRole.trim() || formData.workerRole.trim().length < 2) {
+            newErrors.workerRole = 'Role must be at least 2 characters';
         }
 
         if (!formData.dailyRate || Number(formData.dailyRate) <= 0) {
@@ -198,12 +198,12 @@ export default function EditWorkerPage({ params }: { params: Promise<{ id: strin
                             Role/Position <span className="text-red-500">*</span>
                         </label>
                         <input
-                            className={`input ${errors.role ? 'border-red-500 focus:ring-red-500' : ''}`}
-                            value={formData.role}
-                            onChange={(e) => handleFieldChange('role', e.target.value)}
+                            className={`input ${errors.workerRole ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            value={formData.workerRole}
+                            onChange={(e) => handleFieldChange('workerRole', e.target.value)}
                             placeholder="e.g. Senior Mason"
                         />
-                        {errors.role && <p className="text-red-500 text-xs mt-1">{errors.role}</p>}
+                        {errors.workerRole && <p className="text-red-500 text-xs mt-1">{errors.workerRole}</p>}
                     </div>
 
                     <div>

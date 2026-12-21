@@ -66,11 +66,11 @@ export const updateWorker = asyncHandler(async (req: Request, res: Response) => 
         throw new APIError(403, 'Access denied. Admin only.');
     }
 
-    const { name, phone, role, specialty, dailyRate } = req.body;
+    const { name, phone, role, workerRole, specialty, dailyRate } = req.body;
 
     const updatedWorker = await User.findByIdAndUpdate(
         req.params.id,
-        { name, phone, role, specialty, dailyRate },
+        { name, phone, role, workerRole, specialty, dailyRate },
         { new: true, runValidators: true }
     ).select('-passwordHash');
 
