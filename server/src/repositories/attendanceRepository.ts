@@ -10,3 +10,11 @@ export const saveAttendance = (record: Attendance) => record.save();
 
 export const listAttendance = ({ workerId, date }: { workerId?: string; date?: Date }) =>
     Attendance.find({ ...(workerId && { worker: workerId }), ...(date && { date }) }).populate('worker', 'name workerRole');
+
+export const countLeavesByWorker = () =>
+    Attendance.aggregate<{ _id: unknown; leaves: number }>([
+        { $match: { status: { $in: ['leave', 'absent'] } } },
+        { $group: { _id: '$worker', leaves: { $sum: 1 } } },
+    ]);
+
+export const listStatusesForWorker = (workerId: string) => Attendance.find({ worker: workerId }, 'status').lean();

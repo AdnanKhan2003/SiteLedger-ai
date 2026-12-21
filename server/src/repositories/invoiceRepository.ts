@@ -31,3 +31,6 @@ export const sumRevenue = ({ since, groupBy }: { since?: Date; groupBy?: 'projec
         },
         groupBy ? `$${groupBy}` : null
     );
+
+export const listRevenueInvoices = () =>
+    Invoice.find({ status: { $in: REVENUE_STATUSES } }, 'totalAmount date project').lean();

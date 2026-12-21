@@ -33,3 +33,5 @@ export const sumExpenses = ({ since, groupBy }: { since?: Date; groupBy?: 'categ
         { ...(since && { invoiceDate: { $gte: since } }), ...(groupBy === 'project' && { project: { $exists: true, $ne: null } }) },
         groupBy ? `$${groupBy}` : null
     );
+
+export const listExpenseAmounts = () => Expense.find({}, 'totalAmount invoiceDate project').lean();

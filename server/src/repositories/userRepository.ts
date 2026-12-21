@@ -25,3 +25,5 @@ export const updateWorkerProfile = (id: string, profile: WorkerProfile) =>
 export const deactivateUser = (id: string) => User.findByIdAndUpdate(id, { status: 'inactive' }, { new: true });
 
 export const countActiveWorkers = () => User.countDocuments({ role: 'worker', status: 'active' });
+
+export const listWorkerNames = () => User.find({ role: 'worker' }, 'name').lean();

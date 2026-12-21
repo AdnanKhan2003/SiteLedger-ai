@@ -33,3 +33,7 @@ export const countProjects = () => Project.countDocuments();
 export const listRecentProjects = (limit: number) => Project.find().sort({ createdAt: -1 }).limit(limit);
 
 export const listProjectStatuses = () => Project.find({}, 'name _id status');
+
+export const listProjectWorkers = () => Project.find({}, 'name workers').lean();
+
+export const listProjectNamesForWorker = (workerId: string) => Project.find({ workers: workerId }, 'name').lean();

@@ -1,9 +1,10 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import Project from '../models/Project';
 import User from '../models/User';
-import Attendance from '../models/Attendance';
-import Expense from '../models/Expense';
-import Invoice, { REVENUE_STATUSES } from '../models/Invoice';
+import * as projectRepository from '../repositories/projectRepository';
+import * as userRepository from '../repositories/userRepository';
+import * as attendanceRepository from '../repositories/attendanceRepository';
+import * as expenseRepository from '../repositories/expenseRepository';
+import * as invoiceRepository from '../repositories/invoiceRepository';
 import { startOfMonth } from '../lib/dates';
 import logger from '../lib/logger';
 import { GEMINI_API_KEY } from '../constants/env';
@@ -15,14 +16,11 @@ const sum = (rows: { totalAmount: number }[]) => rows.reduce((total, row) => tot
 
 const adminStats = async () => {
     const [projects, workers, expenses, invoices, leaveRows] = await Promise.all([
-        Project.find({}, 'name workers').lean(),
-        User.find({ role: 'worker' }, 'name').lean(),
-        Expense.find({}, 'totalAmount invoiceDate project').lean(),
-        Invoice.find({ status: { $in: REVENUE_STATUSES } }, 'totalAmount date project').lean(),
-        Attendance.aggregate<{ _id: unknown; leaves: number }>([
-            { $match: { status: { $in: ['leave', 'absent'] } } },
-            { $group: { _id: '$worker', leaves: { $sum: 1 } } },
-        ]),
+        projectRepository.listProjectWorkers(),
+        userRepository.listWorkerNames(),
+        expenseRepository.listExpenseAmounts(),
+        invoiceRepository.listRevenueInvoices(),
+        attendanceRepository.countLeavesByWorker(),
     ]);
 
     const leavesByWorker = new Map(leaveRows.map((row) => [String(row._id), row.leaves]));
@@ -64,8 +62,8 @@ const adminStats = async () => {
 
 const workerStats = async (user: User) => {
     const [myProjects, myAttendance] = await Promise.all([
-        Project.find({ workers: user._id }, 'name').lean(),
-        Attendance.find({ worker: user._id }, 'status').lean(),
+        projectRepository.listProjectNamesForWorker(String(user._id)),
+        attendanceRepository.listStatusesForWorker(String(user._id)),
     ]);
 
     const daysPresent = myAttendance.filter((a) => a.status === 'present').length;
