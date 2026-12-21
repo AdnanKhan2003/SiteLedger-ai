@@ -1,83 +1,56 @@
 import { Request, Response } from "express";
 import Attendance from "../models/Attendance";
-import User from "../models/User";
 import { apiError, apiResponse } from "../lib/respond";
 import { clearAnalyticsCache } from "../lib/redis";
+import { isWithinADayOfToday, toDay } from "../lib/dates";
 import logger from "../lib/logger";
+import { authUser } from "../middleware/auth";
 
 export const markAttendance = async (req: Request, res: Response) => {
-  const user = (req as any).user;
-  let { workerId, date, timeIn, status, notes } = req.body;
+  const user = authUser(req);
+  const isWorker = user.role === "worker";
+  const { timeIn, timeOut, notes } = req.body;
+  const workerId = isWorker ? user._id : req.body.workerId;
+  const status = isWorker ? "pending" : req.body.status;
+  const date = toDay(req.body.date);
 
-  if (user.role === "worker") {
-    workerId = user.id;
-
-    status = "pending";
+  if (!workerId) throw apiError(400, "Worker ID is required.");
+  if (isWorker && !isWithinADayOfToday(date)) {
+    throw apiError(400, "Workers can only mark attendance for today.");
   }
 
-  if (!workerId) {
-    throw apiError(400, "Worker ID is required.");
-  }
-
-  const attendanceDate = new Date(date);
-  attendanceDate.setHours(0, 0, 0, 0);
-
-  const existing = await Attendance.findOne({
-    worker: workerId,
-    date: attendanceDate,
-  });
+  const existing = await Attendance.findOne({ worker: workerId, date });
 
   if (existing) {
-    if (req.body.timeOut) existing.timeOut = req.body.timeOut;
-
-    if (user.role === "worker") {
-      existing.status = "pending";
-    } else if (status) {
-      existing.status = status;
+    if (isWorker && existing.status !== "pending") {
+      throw apiError(409, "Attendance for this day has already been verified.");
     }
+    if (timeOut) existing.timeOut = timeOut;
+    if (!isWorker && status) existing.status = status;
 
     await existing.save();
     await clearAnalyticsCache();
-    logger.info('Attendance updated', { workerId, date: attendanceDate });
+    logger.info('Attendance updated', { workerId, date });
     return apiResponse(res, existing, "Attendance updated successfully");
   }
 
-  const attendance = new Attendance({
-    worker: workerId,
-    date: attendanceDate,
-    timeIn,
-
-    status: status || "present",
-    notes,
-  });
-
-  const saved = await attendance.save();
+  const saved = await Attendance.create({ worker: workerId, date, timeIn, status: status || "present", notes });
   await clearAnalyticsCache();
-  logger.info('Attendance marked', { workerId, date: attendanceDate, status: status || 'present' });
+  logger.info('Attendance marked', { workerId, date, status: saved.status });
   apiResponse(res, saved, "Attendance marked successfully", 201);
 };
 
 export const getAttendance = async (req: Request, res: Response) => {
-  const user = (req as any).user;
+  const user = authUser(req);
   const { date, workerId } = req.query;
-  const query: any = {};
+  const query: Record<string, unknown> = {};
 
-  if (user.role === "worker") {
-    query.worker = user.id;
-  } else {
-    if (workerId) query.worker = workerId;
-  }
+  if (user.role === "worker") query.worker = user._id;
+  else if (workerId) query.worker = workerId;
 
-  if (date) {
-    const d = new Date(date as string);
-    d.setHours(0, 0, 0, 0);
-    query.date = d;
-  }
+  if (date) query.date = toDay(date);
 
-  const list = await Attendance.find(query).populate(
-    "worker",
-    "name workerRole",
-  );
+  const list = await Attendance.find(query).populate("worker", "name workerRole");
   logger.debug('Attendance fetched', { role: user.role, count: list.length });
   apiResponse(res, list, "Attendance fetched successfully");
 };

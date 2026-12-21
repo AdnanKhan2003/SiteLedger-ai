@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
+import { format } from 'date-fns';
 import api from '@/lib/api';
 import { CheckCircle, AlertCircle } from 'lucide-react';
 
@@ -40,7 +41,7 @@ export default function ScanPage() {
         try {
             const res = await api.post('/attendance', {
                 workerId,
-                date: new Date(),
+                date: format(new Date(), 'yyyy-MM-dd'),
                 timeIn: new Date(),
                 status: 'present'
             });

@@ -38,16 +38,9 @@ export default function AttendancePage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-
-            const res = await api.get('/users/workers');
-            const allWorkers = res.data.filter((w: Worker) => w.status === 'active');
-
             if (user?.role === 'admin') {
-                setWorkers(allWorkers);
-            } else if (user?.role === 'worker') {
-
-                const me = allWorkers.find((w: Worker) => w._id === user.id);
-                setWorkers(me ? [me] : []);
+                const res = await api.get('/users/workers');
+                setWorkers(res.data);
             }
 
 
@@ -87,7 +80,7 @@ export default function AttendancePage() {
 
     if (!user) return <div>Loading...</div>;
 
-    const myWorkerProfile = user.role === 'worker' ? workers[0] : null;
+    const myWorkerProfile = user.role === 'worker' ? { _id: user.id } : null;
 
     return (
         <div className="container">
@@ -251,12 +244,7 @@ export default function AttendancePage() {
                                     </p>
                                 )}
                             </div>
-                        ) : (
-                            <div className="text-amber-600 text-sm bg-amber-50 p-4 rounded">
-                                <p>We couldn't find a Worker Profile matching your name (<strong>{user.name}</strong>).</p>
-                                <p className="mt-1">Please ask the Admin to check that your Worker Name matches exactly.</p>
-                            </div>
-                        )}
+                        ) : null}
                     </div>
                 </div>
             )}
