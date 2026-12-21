@@ -4,8 +4,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2, Download, Pencil } from 'lucide-react';
 import api from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadExpensePdf } from '@/lib/pdf';
 
 export default function ViewExpensePage() {
     const params = useParams();
@@ -33,53 +32,7 @@ export default function ViewExpensePage() {
     }, [id, router, showToast]);
 
     const generatePDF = () => {
-        if (!expense) return;
-        const doc = new jsPDF();
-
-
-        doc.setFontSize(22);
-        doc.text(expense.vendor || 'Vendor', 20, 20);
-        doc.setFontSize(10);
-
-
-        doc.setFontSize(16);
-        doc.text('INVOICE (RECEIVED)', 140, 20);
-        doc.setFontSize(10);
-        doc.text(`Invoice #: ${expense.invoiceNumber || 'N/A'}`, 140, 30);
-        doc.text(`Date: ${new Date(expense.invoiceDate).toLocaleDateString()}`, 140, 35);
-        doc.text(`Category: ${expense.category}`, 140, 40);
-
-
-        doc.text('Bill To:', 20, 50);
-        doc.setFontSize(12);
-        doc.text('SideLedger Construction', 20, 55);
-
-
-        const tableColumn = ["Item", "Quantity", "Price", "Amount"];
-        const items = expense.items && expense.items.length > 0
-            ? expense.items
-            : [{ name: expense.category, quantity: 1, price: expense.totalAmount, amount: expense.totalAmount }];
-
-        const tableRows = items.map((item: any) => [
-            item.name || 'Item',
-            item.quantity,
-            `₹${item.price}`,
-            `₹${item.amount.toFixed(2)}`
-        ]);
-
-        autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
-            startY: 75,
-            theme: 'grid',
-            headStyles: { fillColor: [66, 66, 66] }
-        });
-
-        const finalY = (doc as any).lastAutoTable.finalY + 10;
-        doc.setFontSize(12);
-        doc.text(`Total: ₹${expense.totalAmount.toFixed(2)}`, 140, finalY);
-
-        doc.save(`Expense_${expense.invoiceNumber || id}.pdf`);
+        if (expense) downloadExpensePdf(expense);
     };
 
     if (loading) {

@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Plus, Trash2, Download, FileText, Save, Loader2, ArrowLeft } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadInvoicePdf } from '@/lib/pdf';
+import { useLineItems } from '@/hooks/useLineItems';
 import api from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 
@@ -32,7 +32,7 @@ export default function EditInvoicePage() {
         phone: ''
     });
 
-    const [items, setItems] = useState<any[]>([]);
+    const { items, setItems, updateItem, addItem, removeItem, calculateTotal } = useLineItems('rate', { description: '' });
 
     const [projects, setProjects] = useState<any[]>([]);
     const [selectedProjectId, setSelectedProjectId] = useState('');
@@ -89,34 +89,6 @@ export default function EditInvoicePage() {
         loadData();
     }, [id, router, showToast]);
 
-    const updateItem = (id: number, field: string, value: any) => {
-        setItems(items.map(item => {
-            if (item.id === id) {
-                const updated = { ...item, [field]: value };
-                if (field === 'quantity' || field === 'rate') {
-                    const qty = field === 'quantity' ? value : updated.quantity;
-                    const rate = field === 'rate' ? value : updated.rate;
-                    updated.amount = (Number(qty) || 0) * (Number(rate) || 0);
-                }
-                return updated;
-            }
-            return item;
-        }));
-    };
-
-    const addItem = () => {
-        
-        const maxId = items.reduce((max, item) => (typeof item.id === 'number' && item.id > max ? item.id : max), 0);
-        setItems([...items, { id: maxId + 1, description: '', quantity: 1, rate: 0, amount: 0 }]);
-    };
-
-    const removeItem = (id: number) => {
-        setItems(items.filter(item => item.id !== id));
-    };
-
-    const calculateTotal = () => {
-        return items.reduce((sum, item) => sum + item.amount, 0);
-    };
 
     const handleUpdate = async () => {
         if (!invoiceData.clientName) {
@@ -148,54 +120,16 @@ export default function EditInvoicePage() {
         }
     };
 
-    const generatePDF = () => {
-        const doc = new jsPDF();
-
-        
-        doc.setFontSize(22);
-        doc.text(companyInfo.name, 20, 20);
-        doc.setFontSize(10);
-        doc.text(companyInfo.address, 20, 30);
-        doc.text(`${companyInfo.email} | ${companyInfo.phone}`, 20, 35);
-
-        doc.setFontSize(16);
-        doc.text('INVOICE', 150, 20);
-        doc.setFontSize(10);
-        doc.text(`Invoice #: ${invoiceData.invoiceNumber}`, 150, 30);
-        doc.text(`Date: ${invoiceData.date}`, 150, 35);
-        if (invoiceData.dueDate) doc.text(`Due Date: ${invoiceData.dueDate}`, 150, 40);
-
-        
-        doc.text('Bill To:', 20, 50);
-        doc.setFontSize(12);
-        doc.text(invoiceData.clientName, 20, 55);
-        doc.setFontSize(10);
-        doc.text(invoiceData.clientAddress, 20, 60);
-        doc.text(invoiceData.clientEmail, 20, 65);
-
-        
-        const tableColumn = ["Description", "Quantity", "Rate", "Amount"];
-        const tableRows = items.map(item => [
-            item.description,
-            item.quantity,
-            `₹${item.rate}`,
-            `₹${item.amount.toFixed(2)}`
-        ]);
-
-        autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
-            startY: 75,
-            theme: 'grid',
-            headStyles: { fillColor: [66, 66, 66] }
+    const generatePDF = () =>
+        downloadInvoicePdf({
+            ...invoiceData,
+            companyName: companyInfo.name,
+            companyAddress: companyInfo.address,
+            companyEmail: companyInfo.email,
+            companyPhone: companyInfo.phone,
+            items: items.map((item) => ({ description: item.description, quantity: item.quantity, rate: item.rate, amount: item.amount })),
+            totalAmount: calculateTotal(),
         });
-
-        const finalY = (doc as any).lastAutoTable.finalY + 10;
-        doc.setFontSize(12);
-        doc.text(`Total: ₹${calculateTotal().toFixed(2)}`, 150, finalY);
-
-        doc.save(`${invoiceData.invoiceNumber}.pdf`);
-    };
 
     if (loading) {
         return (

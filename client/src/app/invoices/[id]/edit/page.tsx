@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Loader2, ArrowLeft, Save, Trash2, Plus, Download } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadExpensePdf } from '@/lib/pdf';
+import { useLineItems } from '@/hooks/useLineItems';
 import api from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 
@@ -27,7 +27,7 @@ export default function EditExpensePage() {
         status: 'pending',
         notes: ''
     });
-    const [items, setItems] = useState<any[]>([]);
+    const { items, setItems, updateItem, addItem, removeItem, calculateTotal } = useLineItems('price', { name: '' });
 
     useEffect(() => {
         const loadJava = async () => {
@@ -73,33 +73,6 @@ export default function EditExpensePage() {
         loadJava();
     }, [id, router, showToast]);
 
-    const updateItem = (id: number, field: string, value: any) => {
-        setItems(items.map(item => {
-            if (item.id === id) {
-                const updated = { ...item, [field]: value };
-                if (field === 'quantity' || field === 'price') {
-                    const qty = field === 'quantity' ? value : updated.quantity;
-                    const price = field === 'price' ? value : updated.price;
-                    updated.amount = (Number(qty) || 0) * (Number(price) || 0);
-                }
-                return updated;
-            }
-            return item;
-        }));
-    };
-
-    const addItem = () => {
-        const maxId = items.reduce((max, item) => (typeof item.id === 'number' && item.id > max ? item.id : max), 0);
-        setItems([...items, { id: maxId + 1, name: '', quantity: 1, price: 0, amount: 0 }]);
-    };
-
-    const removeItem = (id: number) => {
-        setItems(items.filter(item => item.id !== id));
-    };
-
-    const calculateTotal = () => {
-        return items.reduce((sum, item) => sum + item.amount, 0);
-    };
 
     const handleSubmit = async () => {
         setSaving(true);
@@ -128,41 +101,16 @@ export default function EditExpensePage() {
         }
     };
 
-    const generatePDF = () => {
-        const doc = new jsPDF();
-        doc.setFontSize(22);
-        doc.text(vendorInfo.name || 'Vendor', 20, 20);
-        doc.setFontSize(10);
-
-        doc.setFontSize(16);
-        doc.text('INVOICE (RECEIVED)', 140, 20);
-        doc.setFontSize(10);
-        doc.text(`Invoice #: ${expenseData.invoiceNumber}`, 140, 30);
-        doc.text(`Date: ${expenseData.invoiceDate}`, 140, 35);
-
-        
-        const tableColumn = ["Item", "Quantity", "Price", "Amount"];
-        const tableRows = items.map(item => [
-            item.name,
-            item.quantity,
-            `₹${item.price}`,
-            `₹${item.amount.toFixed(2)}`
-        ]);
-
-        autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
-            startY: 75,
-            theme: 'grid',
-            headStyles: { fillColor: [66, 66, 66] }
+    const generatePDF = () =>
+        downloadExpensePdf({
+            vendor: vendorInfo.name,
+            vendorAddress: vendorInfo.address,
+            invoiceNumber: expenseData.invoiceNumber,
+            invoiceDate: expenseData.invoiceDate,
+            category: expenseData.category,
+            items: items.map((item) => ({ name: item.name, quantity: item.quantity, price: item.price, amount: item.amount })),
+            totalAmount: calculateTotal(),
         });
-
-        const finalY = (doc as any).lastAutoTable.finalY + 10;
-        doc.setFontSize(12);
-        doc.text(`Total: ₹${calculateTotal().toFixed(2)}`, 140, finalY);
-
-        doc.save(`Expense_${expenseData.invoiceNumber || id}.pdf`);
-    };
 
     if (loading) {
         return (

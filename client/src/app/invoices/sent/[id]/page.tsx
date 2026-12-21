@@ -4,8 +4,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2, Download, Printer, Pencil } from 'lucide-react';
 import api from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadInvoicePdf } from '@/lib/pdf';
 
 export default function ViewInvoicePage() {
     const params = useParams();
@@ -33,53 +32,7 @@ export default function ViewInvoicePage() {
     }, [id, router, showToast]);
 
     const generatePDF = () => {
-        if (!invoice) return;
-        const doc = new jsPDF();
-
-        
-        doc.setFontSize(22);
-        doc.text(invoice.companyName, 20, 20);
-        doc.setFontSize(10);
-        doc.text(invoice.companyAddress || '', 20, 30);
-        doc.text(`${invoice.companyEmail || ''} | ${invoice.companyPhone || ''}`, 20, 35);
-
-        doc.setFontSize(16);
-        doc.text('INVOICE', 150, 20);
-        doc.setFontSize(10);
-        doc.text(`Invoice #: ${invoice.invoiceNumber}`, 150, 30);
-        doc.text(`Date: ${new Date(invoice.date).toLocaleDateString()}`, 150, 35);
-        if (invoice.dueDate) doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString()}`, 150, 40);
-
-        
-        doc.text('Bill To:', 20, 50);
-        doc.setFontSize(12);
-        doc.text(invoice.clientName, 20, 55);
-        doc.setFontSize(10);
-        doc.text(invoice.clientAddress || '', 20, 60);
-        doc.text(invoice.clientEmail || '', 20, 65);
-
-        
-        const tableColumn = ["Description", "Quantity", "Rate", "Amount"];
-        const tableRows = invoice.items.map((item: any) => [
-            item.description,
-            item.quantity,
-            `₹${item.rate}`,
-            `₹${item.amount.toFixed(2)}`
-        ]);
-
-        autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
-            startY: 75,
-            theme: 'grid',
-            headStyles: { fillColor: [66, 66, 66] }
-        });
-
-        const finalY = (doc as any).lastAutoTable.finalY + 10;
-        doc.setFontSize(12);
-        doc.text(`Total: ₹${invoice.totalAmount.toFixed(2)}`, 150, finalY);
-
-        doc.save(`${invoice.invoiceNumber}.pdf`);
+        if (invoice) downloadInvoicePdf(invoice);
     };
 
     if (loading) {

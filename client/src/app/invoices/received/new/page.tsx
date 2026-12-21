@@ -2,8 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, Download, FileText, Save, Loader2, ArrowLeft } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { COMPANY, downloadExpensePdf } from '@/lib/pdf';
+import { useLineItems } from '@/hooks/useLineItems';
 import api from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 
@@ -20,10 +20,7 @@ export default function NewExpensePage() {
     });
 
 
-    const [myInfo, setMyInfo] = useState({
-        name: 'SideLedger Construction',
-        address: '123 Business Park, Mumbai, India',
-    });
+    const [myInfo, setMyInfo] = useState({ name: COMPANY.name, address: COMPANY.address });
 
     const [projects, setProjects] = useState<any[]>([]);
     const [selectedProjectId, setSelectedProjectId] = useState('');
@@ -48,37 +45,10 @@ export default function NewExpensePage() {
         notes: ''
     });
 
-    const [items, setItems] = useState([
-        { id: 1, name: 'Materials', quantity: 1, price: 0, amount: 0 }
+    const { items, updateItem, addItem, removeItem, calculateTotal } = useLineItems('price', { name: '' }, [
+        { id: 1, name: 'Materials', quantity: 1, price: 0, amount: 0 },
     ]);
 
-    const updateItem = (id: number, field: string, value: any) => {
-        setItems(items.map(item => {
-            if (item.id === id) {
-                const updated = { ...item, [field]: value };
-                if (field === 'quantity' || field === 'price') {
-                    const qty = field === 'quantity' ? value : updated.quantity;
-                    const price = field === 'price' ? value : updated.price;
-                    updated.amount = (Number(qty) || 0) * (Number(price) || 0);
-                }
-                return updated;
-            }
-            return item;
-        }));
-    };
-
-    const addItem = () => {
-        const newId = items.length > 0 ? Math.max(...items.map(i => i.id)) + 1 : 1;
-        setItems([...items, { id: newId, name: '', quantity: 1, price: 0, amount: 0 }]);
-    };
-
-    const removeItem = (id: number) => {
-        setItems(items.filter(item => item.id !== id));
-    };
-
-    const calculateTotal = () => {
-        return items.reduce((sum, item) => sum + item.amount, 0);
-    };
 
     const handleSave = async () => {
         if (!vendorInfo.name) {
@@ -111,52 +81,19 @@ export default function NewExpensePage() {
         }
     };
 
-    const generatePDF = () => {
-        const doc = new jsPDF();
-
-
-        doc.setFontSize(22);
-        doc.text(vendorInfo.name || 'Vendor Name', 20, 20);
-        doc.setFontSize(10);
-        doc.text(vendorInfo.address || '', 20, 30);
-
-
-        doc.setFontSize(16);
-        doc.text('INVOICE (RECEIVED)', 140, 20);
-        doc.setFontSize(10);
-        doc.text(`Invoice #: ${expenseData.invoiceNumber}`, 140, 30);
-        doc.text(`Date: ${expenseData.date}`, 140, 35);
-
-
-        doc.text('Bill To:', 20, 50);
-        doc.setFontSize(12);
-        doc.text(myInfo.name, 20, 55);
-        doc.setFontSize(10);
-        doc.text(myInfo.address, 20, 60);
-
-
-        const tableColumn = ["Item", "Quantity", "Price", "Amount"];
-        const tableRows = items.map(item => [
-            item.name,
-            item.quantity,
-            `₹${item.price}`,
-            `₹${item.amount.toFixed(2)}`
-        ]);
-
-        autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
-            startY: 75,
-            theme: 'grid',
-            headStyles: { fillColor: [66, 66, 66] }
-        });
-
-        const finalY = (doc as any).lastAutoTable.finalY + 10;
-        doc.setFontSize(12);
-        doc.text(`Total: ₹${calculateTotal().toFixed(2)}`, 140, finalY);
-
-        doc.save(`Expense_${expenseData.invoiceNumber || 'draft'}.pdf`);
-    };
+    const generatePDF = () =>
+        downloadExpensePdf(
+            {
+                vendor: vendorInfo.name,
+                vendorAddress: vendorInfo.address,
+                invoiceNumber: expenseData.invoiceNumber,
+                invoiceDate: expenseData.date,
+                category: expenseData.category,
+                items: items.map((item) => ({ name: item.name, quantity: item.quantity, price: item.price, amount: item.amount })),
+                totalAmount: calculateTotal(),
+            },
+            myInfo
+        );
 
     return (
         <div className="container max-w-4xl py-8">
