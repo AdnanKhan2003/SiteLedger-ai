@@ -2,6 +2,8 @@ import Redis from 'ioredis';
 import { REDIS_URL, NODE_ENV } from '../constants/env';
 import logger from './logger';
 
+const REDIS_CONNECT_TIMEOUT_MS = 5000;
+
 let redis: Redis | null = null;
 let isRedisConnected = false;
 
@@ -10,7 +12,7 @@ try {
         redis = new Redis(REDIS_URL, {
             maxRetriesPerRequest: 1,
             enableReadyCheck: false,
-            connectTimeout: 5000,
+            connectTimeout: REDIS_CONNECT_TIMEOUT_MS,
             retryStrategy: (times) => {
                 if (times > 3) return null;
                 return Math.min(times * 50, 2000);

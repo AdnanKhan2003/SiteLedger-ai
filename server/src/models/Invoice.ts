@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export interface IInvoice extends Document {
+interface Invoice extends Document {
     invoiceNumber: string;
     date: Date;
     dueDate?: Date;
@@ -58,4 +58,5 @@ const InvoiceSchema: Schema = new Schema({
     project: { type: Schema.Types.ObjectId, ref: 'Project' }
 }, { timestamps: true });
 
-export default mongoose.model<IInvoice>('Invoice', InvoiceSchema);
+const Invoice = mongoose.model<Invoice>('Invoice', InvoiceSchema);
+export default Invoice;

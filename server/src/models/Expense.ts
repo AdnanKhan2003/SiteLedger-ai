@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export interface IExpense extends Document {
+interface Expense extends Document {
     vendor: string;
     items: Array<{
         name: string;
@@ -49,4 +49,5 @@ const ExpenseSchema: Schema = new Schema(
     { timestamps: true }
 );
 
-export default mongoose.model<IExpense>('Expense', ExpenseSchema);
+const Expense = mongoose.model<Expense>('Expense', ExpenseSchema);
+export default Expense;

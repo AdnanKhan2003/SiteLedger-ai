@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import User, { IUser } from '../models/User';
+import User from '../models/User';
 import { apiError, apiResponse } from '../lib/respond';
 import { clearAnalyticsCache } from '../lib/redis';
 import logger from '../lib/logger';
@@ -9,8 +9,10 @@ import { JWT_SECRET } from '../constants/env';
 import { DEFAULT_SALT_ROUNDS } from '../constants/constants';
 import { authUser } from '../middleware/auth';
 
-const sendAuth = (res: Response, user: IUser, message: string, statusCode = 200) => {
-    const token = jwt.sign({ id: user._id, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+const TOKEN_TTL = '7d';
+
+const sendAuth = (res: Response, user: User, message: string, statusCode = 200) => {
+    const token = jwt.sign({ id: user._id, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: TOKEN_TTL });
 
     apiResponse(res, {
         token,

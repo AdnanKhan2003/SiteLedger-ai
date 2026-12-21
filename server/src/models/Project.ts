@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export interface IProject extends Document {
+interface Project extends Document {
     name: string;
     client: string;
     location: string;
@@ -35,4 +35,5 @@ const ProjectSchema: Schema = new Schema(
     { timestamps: true }
 );
 
-export default mongoose.model<IProject>('Project', ProjectSchema);
+const Project = mongoose.model<Project>('Project', ProjectSchema);
+export default Project;

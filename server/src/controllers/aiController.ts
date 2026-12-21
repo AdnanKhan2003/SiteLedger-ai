@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import Project from '../models/Project';
-import User, { IUser } from '../models/User';
+import User from '../models/User';
 import Attendance from '../models/Attendance';
 import Expense from '../models/Expense';
 import Invoice, { REVENUE_STATUSES } from '../models/Invoice';
@@ -64,7 +64,7 @@ const adminStats = async () => {
     };
 };
 
-const workerStats = async (user: IUser) => {
+const workerStats = async (user: User) => {
     const [myProjects, myAttendance] = await Promise.all([
         Project.find({ workers: user._id }, 'name').lean(),
         Attendance.find({ worker: user._id }, 'status').lean(),

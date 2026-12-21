@@ -1,9 +1,12 @@
 import rateLimit from 'express-rate-limit';
 import { apiError } from '../lib/respond';
 
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_ATTEMPTS_PER_WINDOW = 20;
+
 export const authRateLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
+    windowMs: LOGIN_WINDOW_MS,
+    limit: LOGIN_ATTEMPTS_PER_WINDOW,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res, next) => {

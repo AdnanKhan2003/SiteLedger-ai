@@ -1,13 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from '../constants/env';
-import User, { IUser } from '../models/User';
+import User from '../models/User';
 import { apiError } from '../lib/respond';
 
 declare global {
     namespace Express {
         interface Request {
-            user?: IUser;
+            user?: User;
         }
     }
 }
@@ -30,7 +30,7 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
     next();
 };
 
-export const authUser = (req: Request): IUser => {
+export const authUser = (req: Request): User => {
     if (!req.user) throw apiError(401, 'Not authenticated');
     return req.user;
 };

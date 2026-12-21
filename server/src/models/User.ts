@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export interface IUser extends Document {
+interface User extends Document {
     name: string;
     email: string;
     passwordHash: string;
@@ -34,4 +34,5 @@ const UserSchema: Schema = new Schema({
     createdAt: { type: Date, default: Date.now }
 });
 
-export default mongoose.model<IUser>('User', UserSchema);
+const User = mongoose.model<User>('User', UserSchema);
+export default User;

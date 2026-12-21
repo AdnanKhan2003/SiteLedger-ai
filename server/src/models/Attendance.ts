@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export interface IAttendance extends Document {
+interface Attendance extends Document {
     worker: mongoose.Types.ObjectId;
     date: Date; 
     timeIn?: Date;
@@ -28,4 +28,5 @@ const AttendanceSchema: Schema = new Schema(
 
 AttendanceSchema.index({ worker: 1, date: 1 }, { unique: true });
 
-export default mongoose.model<IAttendance>('Attendance', AttendanceSchema);
+const Attendance = mongoose.model<Attendance>('Attendance', AttendanceSchema);
+export default Attendance;
