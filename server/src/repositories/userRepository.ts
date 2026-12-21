@@ -23,3 +23,5 @@ export const updateWorkerProfile = (id: string, profile: WorkerProfile) =>
     User.findByIdAndUpdate(id, profile, { new: true, runValidators: true }).select('-passwordHash');
 
 export const deactivateUser = (id: string) => User.findByIdAndUpdate(id, { status: 'inactive' }, { new: true });
+
+export const countActiveWorkers = () => User.countDocuments({ role: 'worker', status: 'active' });

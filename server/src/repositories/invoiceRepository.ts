@@ -1,5 +1,6 @@
-import Invoice from '../models/Invoice';
+import Invoice, { REVENUE_STATUSES } from '../models/Invoice';
 import { saveChanges } from '../lib/saveChanges';
+import { sumTotalAmount } from './sumTotalAmount';
 
 type Changes = Record<string, unknown>;
 
@@ -19,3 +20,14 @@ export const updateInvoice = (invoice: Invoice, changes: Changes) => saveChanges
 export const deleteInvoice = (id: string) => Invoice.findByIdAndDelete(id);
 
 export const unlinkProject = (projectId: string) => Invoice.updateMany({ project: projectId }, { $unset: { project: 1 } });
+
+export const sumRevenue = ({ since, groupBy }: { since?: Date; groupBy?: 'project' }) =>
+    sumTotalAmount(
+        Invoice,
+        {
+            status: { $in: REVENUE_STATUSES },
+            ...(since && { date: { $gte: since } }),
+            ...(groupBy === 'project' && { project: { $exists: true, $ne: null } }),
+        },
+        groupBy ? `$${groupBy}` : null
+    );

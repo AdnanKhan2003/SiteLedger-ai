@@ -27,3 +27,9 @@ export const listCoworkerIds = async (workerId: string) =>
 
 export const removeWorkerFromProjects = (workerId: string) =>
     Project.updateMany({ workers: workerId }, { $pull: { workers: workerId } });
+
+export const countProjects = () => Project.countDocuments();
+
+export const listRecentProjects = (limit: number) => Project.find().sort({ createdAt: -1 }).limit(limit);
+
+export const listProjectStatuses = () => Project.find({}, 'name _id status');

@@ -1,28 +1,25 @@
-import { Model } from "mongoose";
-import Project from "../models/Project";
-import User from "../models/User";
-import Expense from "../models/Expense";
-import Invoice, { REVENUE_STATUSES } from "../models/Invoice";
+import * as projectRepository from "../repositories/projectRepository";
+import * as userRepository from "../repositories/userRepository";
+import * as expenseRepository from "../repositories/expenseRepository";
+import * as invoiceRepository from "../repositories/invoiceRepository";
+import { AmountTotal } from "../repositories/sumTotalAmount";
 import { cached } from "../lib/redis";
 import { startOfMonth } from "../lib/dates";
 
 const CACHE_TTL_SECONDS = 600;
+const RECENT_PROJECT_COUNT = 3;
 
-const sumBy = (model: Model<any>, match: Record<string, unknown>, groupBy: string | null) =>
-  model.aggregate<{ _id: unknown; total: number }>([
-    { $match: match },
-    { $group: { _id: groupBy, total: { $sum: "$totalAmount" } } },
-  ]);
+const toMap = (rows: AmountTotal[]) => new Map(rows.map((row) => [String(row._id), row.total]));
 
 export const getDashboardStats = () =>
   cached("dashboard:stats", CACHE_TTL_SECONDS, async () => {
-    const monthStart = startOfMonth();
+    const since = startOfMonth();
     const [totalProjects, activeWorkers, expenses, revenue, recentProjects] = await Promise.all([
-      Project.countDocuments(),
-      User.countDocuments({ role: "worker", status: "active" }),
-      sumBy(Expense, { invoiceDate: { $gte: monthStart } }, null),
-      sumBy(Invoice, { date: { $gte: monthStart }, status: { $in: REVENUE_STATUSES } }, null),
-      Project.find().sort({ createdAt: -1 }).limit(3),
+      projectRepository.countProjects(),
+      userRepository.countActiveWorkers(),
+      expenseRepository.sumExpenses({ since }),
+      invoiceRepository.sumRevenue({ since }),
+      projectRepository.listRecentProjects(RECENT_PROJECT_COUNT),
     ]);
 
     return {
@@ -34,25 +31,19 @@ export const getDashboardStats = () =>
     };
   });
 
-export const getCostBreakdown = (isMonthly: boolean) => {
-  const key = isMonthly ? "analytics:costs:month" : "analytics:costs:alltime";
-
-  return cached(key, CACHE_TTL_SECONDS, () =>
-    sumBy(Expense, isMonthly ? { invoiceDate: { $gte: startOfMonth() } } : {}, "$category")
+export const getCostBreakdown = (isMonthly: boolean) =>
+  cached(isMonthly ? "analytics:costs:month" : "analytics:costs:alltime", CACHE_TTL_SECONDS, () =>
+    expenseRepository.sumExpenses({ since: isMonthly ? startOfMonth() : undefined, groupBy: "category" })
   );
-};
 
 export const getProjectProfitability = () =>
   cached("analytics:profitability", CACHE_TTL_SECONDS, async () => {
-    const withProject = { project: { $exists: true, $ne: null } };
     const [projects, revenue, costs] = await Promise.all([
-      Project.find({}, "name _id status"),
-      sumBy(Invoice, { ...withProject, status: { $in: REVENUE_STATUSES } }, "$project"),
-      sumBy(Expense, withProject, "$project"),
+      projectRepository.listProjectStatuses(),
+      invoiceRepository.sumRevenue({ groupBy: "project" }),
+      expenseRepository.sumExpenses({ groupBy: "project" }),
     ]);
 
-    const toMap = (rows: { _id: unknown; total: number }[]) =>
-      new Map(rows.map((row) => [String(row._id), row.total]));
     const revenueMap = toMap(revenue);
     const costMap = toMap(costs);
 
