@@ -21,7 +21,7 @@ export default function LoginPage() {
             const res = await api.post('/auth/login', { email: emailToUse, password: passwordToUse });
             login(res.data.token, res.data.user);
         } catch (err: any) {
-            setError(err.response?.data?.error || 'Login failed');
+            setError(err.response?.data?.message || 'Login failed');
         } finally {
             setIsLoading(false);
         }

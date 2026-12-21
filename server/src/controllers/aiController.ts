@@ -5,18 +5,16 @@ import User, { IUser } from '../models/User';
 import Attendance from '../models/Attendance';
 import Expense from '../models/Expense';
 import Invoice from '../models/Invoice';
-import asyncHandler from '../lib/asyncHandler';
-import APIResponse from '../lib/APIResponse';
-import APIError from '../lib/APIError';
+import { apiError, apiResponse } from '../lib/respond';
 import logger from '../lib/logger';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-export const getAIInsights = asyncHandler(async (req: Request, res: Response) => {
+export const getAIInsights = async (req: Request, res: Response) => {
     const user = await User.findById((req as any).user.id);
     if (!user) {
-        throw new APIError(404, 'User not found');
+        throw apiError(404, 'User not found');
     }
 
     let promptData: Record<string, unknown> = {};
@@ -165,8 +163,8 @@ export const getAIInsights = asyncHandler(async (req: Request, res: Response) =>
     }
 
     logger.info('AI insights generated', { role: user.role, userId: (req as any).user.id });
-    res.json(new APIResponse(200, {
+    apiResponse(res, {
         insights: aiText,
         data: responseData
-    }, 'AI insights generated successfully'));
-});
+    }, 'AI insights generated successfully');
+};

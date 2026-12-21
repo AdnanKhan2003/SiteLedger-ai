@@ -1,11 +1,10 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import redis, { isRedisConnected } from '../lib/redis';
-import asyncHandler from '../lib/asyncHandler';
-import APIResponse from '../lib/APIResponse';
+import { apiResponse } from '../lib/respond';
 import logger from '../lib/logger';
 
-export const getHealth = asyncHandler(async (req: Request, res: Response) => {
+export const getHealth = async (req: Request, res: Response) => {
     const healthData: any = {
         status: 'UP',
         uptime: process.uptime(),
@@ -40,5 +39,5 @@ export const getHealth = asyncHandler(async (req: Request, res: Response) => {
         logger.debug('Health check passed', healthData.checks);
     }
 
-    res.json(new APIResponse(200, healthData, 'Health check successful'));
-});
+    apiResponse(res, healthData, 'Health check successful');
+};

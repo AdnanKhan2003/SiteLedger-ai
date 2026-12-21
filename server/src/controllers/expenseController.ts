@@ -1,24 +1,18 @@
 import { Request, Response } from "express";
 import Expense from "../models/Expense";
-import asyncHandler from "../lib/asyncHandler";
-import APIResponse from "../lib/APIResponse";
-import APIError from "../lib/APIError";
+import { apiError, apiResponse } from "../lib/respond";
 import { clearAnalyticsCache } from "../lib/redis";
 import logger from "../lib/logger";
 
-export const createExpense = asyncHandler(
-  async (req: Request, res: Response) => {
-    const expense = new Expense(req.body);
-    const saved = await expense.save();
-    await clearAnalyticsCache();
-    logger.info('Expense created', { expenseId: saved._id.toString() });
-    res
-      .status(201)
-      .json(new APIResponse(201, saved, "Expense created successfully"));
-  },
-);
+export const createExpense = async (req: Request, res: Response) => {
+  const expense = new Expense(req.body);
+  const saved = await expense.save();
+  await clearAnalyticsCache();
+  logger.info('Expense created', { expenseId: saved._id.toString() });
+  apiResponse(res, saved, "Expense created successfully", 201);
+};
 
-export const getExpenses = asyncHandler(async (req: Request, res: Response) => {
+export const getExpenses = async (req: Request, res: Response) => {
   const { projectId, category, start, end } = req.query;
   const query: any = {};
   if (projectId) query.project = projectId;
@@ -33,37 +27,31 @@ export const getExpenses = asyncHandler(async (req: Request, res: Response) => {
     .populate("project", "name")
     .sort({ date: -1 });
   logger.debug('Expenses fetched', { count: expenses.length });
-  res.json(new APIResponse(200, expenses, "Expenses fetched successfully"));
-});
+  apiResponse(res, expenses, "Expenses fetched successfully");
+};
 
-export const getExpenseById = asyncHandler(
-  async (req: Request, res: Response) => {
-    const expense = await Expense.findById(req.params.id).populate(
-      "project",
-      "name",
-    );
-    if (!expense) throw new APIError(404, "Expense not found");
-    logger.debug('Expense fetched by id', { expenseId: req.params.id });
-    res.json(new APIResponse(200, expense));
-  },
-);
+export const getExpenseById = async (req: Request, res: Response) => {
+  const expense = await Expense.findById(req.params.id).populate(
+    "project",
+    "name",
+  );
+  if (!expense) throw apiError(404, "Expense not found");
+  logger.debug('Expense fetched by id', { expenseId: req.params.id });
+  apiResponse(res, expense);
+};
 
-export const updateExpense = asyncHandler(
-  async (req: Request, res: Response) => {
-    const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-    });
-    await clearAnalyticsCache();
-    logger.info('Expense updated', { expenseId: req.params.id });
-    res.json(new APIResponse(200, expense, "Expense updated successfully"));
-  },
-);
+export const updateExpense = async (req: Request, res: Response) => {
+  const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+  });
+  await clearAnalyticsCache();
+  logger.info('Expense updated', { expenseId: req.params.id });
+  apiResponse(res, expense, "Expense updated successfully");
+};
 
-export const deleteExpense = asyncHandler(
-  async (req: Request, res: Response) => {
-    await Expense.findByIdAndDelete(req.params.id);
-    await clearAnalyticsCache();
-    logger.info('Expense deleted', { expenseId: req.params.id });
-    res.json(new APIResponse(200, null, "Expense deleted successfully"));
-  },
-);
+export const deleteExpense = async (req: Request, res: Response) => {
+  await Expense.findByIdAndDelete(req.params.id);
+  await clearAnalyticsCache();
+  logger.info('Expense deleted', { expenseId: req.params.id });
+  apiResponse(res, null, "Expense deleted successfully");
+};

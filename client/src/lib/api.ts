@@ -24,14 +24,6 @@ api.interceptors.response.use(
             };
         }
         return response;
-    },
-    (error) => {
-        
-        if (error.response?.data && typeof error.response.data === 'object' && error.response.data.message) {
-            
-            error.response.data.error = error.response.data.message;
-        }
-        return Promise.reject(error);
     }
 );
 

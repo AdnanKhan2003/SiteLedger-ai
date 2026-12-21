@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import APIError from '../lib/APIError';
+import { apiError } from '../lib/respond';
 
 const notFound = (req: Request, res: Response, next: NextFunction) => {
-    next(new APIError(404, `Not Found - ${req.originalUrl}`));
+    next(apiError(404, `Not Found - ${req.originalUrl}`));
 };
 
 export default notFound;

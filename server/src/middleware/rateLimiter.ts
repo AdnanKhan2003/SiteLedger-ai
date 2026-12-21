@@ -1,7 +1,7 @@
 import rateLimit from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
 import redis, { isRedisConnected } from '../lib/redis';
-import APIError from '../lib/APIError';
+import { apiError } from '../lib/respond';
 
 const rateLimiter = (windowMs: number, max: number, message: string) => {
     const options: any = {
@@ -10,7 +10,7 @@ const rateLimiter = (windowMs: number, max: number, message: string) => {
         standardHeaders: true,
         legacyHeaders: false,
         handler: (req: any, res: any, next: any) => {
-            next(new APIError(429, message));
+            next(apiError(429, message));
         },
     };
 
